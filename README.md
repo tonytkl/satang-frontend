@@ -1,56 +1,63 @@
-# Welcome to your Expo app 👋
+# Satang mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Satang mobile app is built with Expo, React Native, and Expo Router. Its planned UI layer uses Gluestack, Maestro is used for end-to-end testing, and SQLite is the local source of truth for offline-first data.
+
+The app is currently a starter shell. The feature, database, sync, and Maestro directories below describe the intended structure; add them as those parts of the app are implemented.
 
 ## Get started
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
 ```bash
-npm run reset-project
+npm install
+npm start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Use the Expo development build or a simulator/device to run the app. For projects using native modules not included in Expo Go, create and run a development build.
 
-### Other setup steps
+Useful checks:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm run lint
+npx tsc --noEmit
+```
 
-## Learn more
+## Project structure
 
-To learn more about developing your project with Expo, look at the following resources:
+```text
+.
+├── .maestro/
+│   ├── config.yaml
+│   └── flows/                   # E2E flows grouped by user journey
+├── assets/
+│   └── images/                  # App icon and splash assets
+└── src/
+    ├── app/                     # Expo Router routes and layouts; keep screens thin
+    ├── components/
+    │   └── ui/                  # Shared Gluestack components/adapters
+    ├── features/
+    │   ├── transactions/
+    │   ├── wallets/
+    │   └── categories/
+    ├── db/                      # SQLite connection, schema, and migrations
+    ├── sync/                    # Outbox, pull/push coordination, retries
+    ├── services/                # API client, auth, connectivity
+    └── shared/                  # Cross-feature types and utilities
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Boundaries
 
-## Join the community
+- Keep route files in `src/app/` focused on navigation and composing feature screens. Put non-route code elsewhere.
+- Organize UI and data access by domain under `src/features/`. Each feature owns its UI, domain rules, and repository boundary.
+- Read app data from SQLite so screens work offline and display local changes immediately. Treat the backend as the synchronization target, not the screen's direct data source.
+- Write user changes and their outbox records in one SQLite transaction. Sync asynchronously, retry safely, and make server writes idempotent.
+- Track remote cursors/versions and define delete and conflict behavior per domain. Do not assume last-write-wins is appropriate for financial records.
+- Background execution is best-effort on mobile. Also attempt sync on app launch/resume and when connectivity returns.
+- Keep API DTOs at the remote-data boundary and map them to domain/database models.
+- Keep Maestro flows in `.maestro/flows/`, organized around user journeys such as creating a transaction offline and syncing it after reconnecting.
 
-Join our community of developers creating universal apps.
+## UI and assets
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Use Gluestack for shared UI primitives and compose feature-specific components from them. The icon and splash image files currently referenced by `app.json` are retained so the native app configuration continues to work; replace them with Satang-branded assets when ready.
+
+## Backend
+
+The mobile app syncs with the Satang API. Backend domain behavior and data models live in the sibling `satang` repository's `app/` directory; mobile API DTOs should remain separate from those backend implementation types.
