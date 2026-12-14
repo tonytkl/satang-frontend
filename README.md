@@ -18,6 +18,7 @@ Useful checks:
 ```bash
 npm run lint
 npx tsc --noEmit
+npm test -- --runInBand
 ```
 
 ## Project structure
@@ -56,6 +57,22 @@ npx tsc --noEmit
 - Background execution is best-effort on mobile. Also attempt sync on app launch/resume and when connectivity returns.
 - Keep API DTOs at the remote-data boundary and map them to domain/database models.
 - Keep Maestro flows in `.maestro/flows/`, organized around user journeys such as creating a transaction offline and syncing it after reconnecting.
+- Use absolute imports. Import project modules with the `@/` alias or another configured absolute alias instead of relative paths.
+
+## Unit tests
+
+- Keep unit tests co-located with the code they test. For example, a `Button` implementation and test belong in the same folder:
+
+```text
+components/ui/button/
+├── index.tsx
+└── index.test.tsx
+```
+
+- Name test files with the `.test.tsx` suffix for React components and `.test.ts` when testing TypeScript modules.
+- Test public behavior and observable side effects rather than implementation details. Include focused cases for rendering, user interactions, accessibility, and important state or provider behavior.
+- Mock only external boundaries or native dependencies that cannot run in Jest. Keep mocks small and use real component behavior whenever practical.
+- Add a unit test with each new component or when fixing a behavior that can regress. Run `npm test -- --runInBand` before submitting changes.
 
 ## UI and assets
 

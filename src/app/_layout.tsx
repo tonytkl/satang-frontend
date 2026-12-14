@@ -11,9 +11,12 @@ import {
   Roboto_700Bold,
 } from "@expo-google-fonts/roboto";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Tabs } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { colors, typography } from "@/shared/theme/tokens";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
+import { MainTabBar } from "@/shared/components/MainTabBar";
+import { colors } from "@/shared/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -43,11 +46,23 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        contentStyle: { backgroundColor: colors.background },
-        headerTitleStyle: { fontFamily: typography.fontFamily.heading.semibold },
-      }}
-    />
+    <GluestackUIProvider mode="light">
+      <SafeAreaProvider>
+        <Tabs
+          tabBar={(props) => <MainTabBar {...props} />}
+          screenOptions={{
+            headerShown: false,
+            tabBarHideOnKeyboard: true,
+            sceneStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <Tabs.Screen name="index" options={{ title: "Home" }} />
+          <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
+          <Tabs.Screen name="add" options={{ title: "Add transaction" }} />
+          <Tabs.Screen name="budget" options={{ title: "Budget" }} />
+          <Tabs.Screen name="more" options={{ title: "More" }} />
+        </Tabs>
+      </SafeAreaProvider>
+    </GluestackUIProvider>
   );
 }
