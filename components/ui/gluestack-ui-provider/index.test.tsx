@@ -4,6 +4,12 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { render } from "@testing-library/react-native";
 import { Appearance, Text } from "react-native";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
+import { GluestackUIProvider as WebGluestackUIProvider } from "@/components/ui/gluestack-ui-provider/index.web";
+import { script } from "@/components/ui/gluestack-ui-provider/script";
+
+jest.mock("@/components/ui/gluestack-ui-provider/script", () => ({
+  script: jest.fn(),
+}));
 
 jest.mock("@gluestack-ui/core/overlay/creator", () => ({
   OverlayProvider: ({ children }: React.PropsWithChildren) => {
@@ -68,5 +74,59 @@ describe("GluestackUIProvider", () => {
 
     expect(setColorScheme).toHaveBeenCalledWith("unspecified");
     setColorScheme.mockRestore();
+  });
+
+  it("updates the media listener when switching between modes", async () => {
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const media = {
+      matches: true,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    };
+
+    try {
+      const view = await render(
+        <WebGluestackUIProvider mode="light">
+          <Text>App content</Text>
+        </WebGluestackUIProvider>,
+      );
+
+      jest.mocked(script).mockClear();
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { matchMedia: jest.fn(() => media) },
+      });
+
+      await view.rerender(
+        <WebGluestackUIProvider mode="system">
+          <Text>App content</Text>
+        </WebGluestackUIProvider>,
+      );
+
+      expect(script).toHaveBeenCalledWith("system");
+      expect(media.addListener).toHaveBeenCalledTimes(1);
+
+      await view.rerender(
+        <WebGluestackUIProvider mode="light">
+          <Text>App content</Text>
+        </WebGluestackUIProvider>,
+      );
+
+      expect(media.removeListener).toHaveBeenCalledTimes(1);
+
+      await view.rerender(
+        <WebGluestackUIProvider mode="system">
+          <Text>App content</Text>
+        </WebGluestackUIProvider>,
+      );
+
+      expect(media.addListener).toHaveBeenCalledTimes(2);
+    } finally {
+      if (originalWindow) {
+        Object.defineProperty(globalThis, "window", originalWindow);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+    }
   });
 });

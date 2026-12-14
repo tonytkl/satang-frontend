@@ -58,6 +58,7 @@ export function MainTabBar({
                   }
                   accessibilityRole="tab"
                   accessibilityState={{ selected: focused }}
+                  role="tab"
                   onLongPress={() =>
                     emitter.emit({ type: "tabLongPress", target: route.key })
                   }
@@ -78,6 +79,7 @@ export function MainTabBar({
               accessibilityLabel={options.tabBarAccessibilityLabel ?? item.label}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
+              role="tab"
               onLongPress={() =>
                 emitter.emit({ type: "tabLongPress", target: route.key })
               }

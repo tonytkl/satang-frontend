@@ -89,6 +89,8 @@ describe("MainTabBar", () => {
     expect(getByText("Budget")).toBeTruthy();
     expect(getByText("More")).toBeTruthy();
     expect(getByLabelText("Add transaction")).toBeTruthy();
+    expect(getByLabelText("Add transaction").props.role).toBe("tab");
+    expect(getByLabelText("Dashboard").props.role).toBe("tab");
   });
 
   it("emits a tab press and navigates when no listener prevents it", async () => {
