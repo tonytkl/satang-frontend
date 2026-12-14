@@ -40,12 +40,15 @@ npx tsc --noEmit
     ├── db/                      # SQLite connection, schema, and migrations
     ├── sync/                    # Outbox, pull/push coordination, retries
     ├── services/                # API client, auth, connectivity
-    └── shared/                  # Cross-feature types and utilities
+    └── shared/                  # Cross-feature types, utilities, and theme tokens
+        └── theme/
+            └── tokens.ts        # Shared colors, spacing, typography, and shape tokens
 ```
 
 ### Boundaries
 
 - Keep route files in `src/app/` focused on navigation and composing feature screens. Put non-route code elsewhere.
+- Use the `@/` alias for imports from `src/` (for example, `@/shared/theme/tokens`) instead of relative paths.
 - Organize UI and data access by domain under `src/features/`. Each feature owns its UI, domain rules, and repository boundary.
 - Read app data from SQLite so screens work offline and display local changes immediately. Treat the backend as the synchronization target, not the screen's direct data source.
 - Write user changes and their outbox records in one SQLite transaction. Sync asynchronously, retry safely, and make server writes idempotent.
@@ -56,7 +59,7 @@ npx tsc --noEmit
 
 ## UI and assets
 
-Use Gluestack for shared UI primitives and compose feature-specific components from them. The icon and splash image files currently referenced by `app.json` are retained so the native app configuration continues to work; replace them with Satang-branded assets when ready.
+Use Gluestack for shared UI primitives and compose feature-specific components from them. Shared design tokens live in `src/shared/theme/tokens.ts`; use them for consistent colors, spacing, typography, and component styling. The app loads Montserrat for headings and Roboto for body text at startup. The icon and splash image files currently referenced by `app.json` are retained so the native app configuration continues to work; replace them with Satang-branded assets when ready.
 
 ## Backend
 
