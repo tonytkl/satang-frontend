@@ -1,0 +1,9 @@
+{
+  "pageTitles": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "addTransaction": "Add transaction",
+    "budget": "Budget",
+    "more": "More"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "pageTitles": {
+    "home": "หน้าหลัก",
+    "dashboard": "ภาพรวม",
+    "addTransaction": "เพิ่มรายการ",
+    "budget": "งบประมาณ",
+    "more": "เพิ่มเติม"
+  }
+}

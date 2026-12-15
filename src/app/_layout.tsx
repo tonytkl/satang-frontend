@@ -13,10 +13,13 @@ import {
 import { useFonts } from "expo-font";
 import { Tabs } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { Provider } from "react-redux";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
+import "@/shared/i18n";
 import { MainTabBar } from "@/shared/components/MainTabBar";
 import { colors } from "@/shared/theme/tokens";
+import { store } from "@/store";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -46,23 +49,25 @@ export default function RootLayout() {
   }
 
   return (
-    <GluestackUIProvider mode="light">
-      <SafeAreaProvider>
-        <Tabs
-          tabBar={(props) => <MainTabBar {...props} />}
-          screenOptions={{
-            headerShown: false,
-            tabBarHideOnKeyboard: true,
-            sceneStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Tabs.Screen name="index" options={{ title: "Home" }} />
-          <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
-          <Tabs.Screen name="add" options={{ title: "Add transaction" }} />
-          <Tabs.Screen name="budget" options={{ title: "Budget" }} />
-          <Tabs.Screen name="more" options={{ title: "More" }} />
-        </Tabs>
-      </SafeAreaProvider>
-    </GluestackUIProvider>
+    <Provider store={store}>
+      <GluestackUIProvider mode="light">
+        <SafeAreaProvider>
+          <Tabs
+            tabBar={(props) => <MainTabBar {...props} />}
+            screenOptions={{
+              headerShown: false,
+              tabBarHideOnKeyboard: true,
+              sceneStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Tabs.Screen name="index" options={{ title: "Home" }} />
+            <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
+            <Tabs.Screen name="add" options={{ title: "Add transaction" }} />
+            <Tabs.Screen name="budget" options={{ title: "Budget" }} />
+            <Tabs.Screen name="more" options={{ title: "More" }} />
+          </Tabs>
+        </SafeAreaProvider>
+      </GluestackUIProvider>
+    </Provider>
   );
 }

@@ -59,6 +59,16 @@ npm test -- --runInBand
 - Keep Maestro flows in `.maestro/flows/`, organized around user journeys such as creating a transaction offline and syncing it after reconnecting.
 - Use absolute imports. Import project modules with the `@/` alias or another configured absolute alias instead of relative paths.
 
+### Redux state management
+
+The app-wide Redux store is provided from `src/app/_layout.tsx`. Import typed hooks from `@/store/hooks` (`useAppDispatch`, `useAppSelector`, and `useAppStore`) and register feature slice reducers in `src/store/index.ts` as app state is introduced.
+
+## Localization
+
+The app uses i18next and react-i18next for translations. English is the default language; English and Thai strings are stored in `src/shared/locales/en.json` and `src/shared/locales/th.json`.
+
+When adding or changing UI text, add the same translation key to both locale JSON files and use `useTranslation()` with that key in the screen or component. The page title keys are grouped under `pageTitles` (for example, `t("pageTitles.home")`). Register additional locale files in `src/shared/i18n.ts`. Language switching is not exposed in the UI yet.
+
 ## Unit tests
 
 - Keep unit tests co-located with the code they test. For example, a `Button` implementation and test belong in the same folder:
