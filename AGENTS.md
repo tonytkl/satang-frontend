@@ -37,6 +37,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Rules
 
 - Imports must use absolute imports.
+- Use async/await with try/catch/finally instead of promise chaining with `.then()`, `.catch()`, or `.finally()`.
 - Use co-located tests. Keep a component's implementation and unit test next to each other. For example, instead of `Button.tsx`, create a `Button/` folder with `index.tsx` and a unit test file such as `index.test.tsx`.
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.

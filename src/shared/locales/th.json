@@ -5,5 +5,28 @@
     "addTransaction": "เพิ่มรายการ",
     "budget": "งบประมาณ",
     "more": "เพิ่มเติม"
+  },
+  "sync": {
+    "title": "ทดสอบการซิงก์แบบ Local-first",
+    "temporaryNote": "เครื่องมือชั่วคราว ซิงก์ด้วยตนเองเท่านั้น ยังไม่รองรับการซิงก์เบื้องหลัง",
+    "environment": "สภาพแวดล้อม: {{mode}}",
+    "productionWarning": "ระบบจริง: การเปลี่ยนแปลงจะมีผลต่อข้อมูลจริง",
+    "apiBaseUrl": "URL หลักของ API",
+    "idToken": "Cognito ID token (เก็บไว้ในหน่วยความจำ)",
+    "addSampleData": "เพิ่มข้อมูลตัวอย่าง",
+    "syncNow": "ซิงก์ตอนนี้",
+    "working": "กำลังทำงาน...",
+    "refresh": "รีเฟรชข้อมูลในเครื่อง",
+    "edit": "แก้ไข",
+    "delete": "ลบ",
+    "retryDelete": "ลองลบอีกครั้ง",
+    "complete": "ซิงก์เสร็จแล้ว ยอมรับ: {{accepted}}, ข้อขัดแย้ง: {{conflicts}}, ถูกปฏิเสธ: {{rejected}}",
+    "pendingCount": "การเปลี่ยนแปลงที่รอซิงก์: {{count}}",
+    "recordError": "{{type}} {{id}}: {{message}}",
+    "entities": {
+      "wallet": "กระเป๋าเงิน",
+      "category": "หมวดหมู่",
+      "transaction": "รายการ"
+    }
   }
 }

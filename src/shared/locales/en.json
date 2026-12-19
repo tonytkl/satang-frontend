@@ -5,5 +5,28 @@
     "addTransaction": "Add transaction",
     "budget": "Budget",
     "more": "More"
+  },
+  "sync": {
+    "title": "Local-first sync test",
+    "temporaryNote": "Temporary controls only. Sync is manual; background sync is not included.",
+    "environment": "Environment: {{mode}}",
+    "productionWarning": "Production: changes will affect real data.",
+    "apiBaseUrl": "API base URL",
+    "idToken": "Cognito ID token (kept in memory)",
+    "addSampleData": "Add sample data",
+    "syncNow": "Sync now",
+    "working": "Working...",
+    "refresh": "Refresh local records",
+    "edit": "Edit",
+    "delete": "Delete",
+    "retryDelete": "Retry delete",
+    "complete": "Sync complete. Accepted: {{accepted}}, conflicts: {{conflicts}}, rejected: {{rejected}}.",
+    "pendingCount": "Pending changes: {{count}}",
+    "recordError": "{{type}} {{id}}: {{message}}",
+    "entities": {
+      "wallet": "Wallets",
+      "category": "Categories",
+      "transaction": "Transactions"
+    }
   }
 }
