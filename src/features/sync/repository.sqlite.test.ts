@@ -20,7 +20,7 @@ const scope = { environment: "local", accountId: "account" };
 const otherScope = { environment: "local", accountId: "other" };
 const createdAt = "2026-12-01T00:00:00.000Z";
 const wallet: WalletRecord = {
-  id: "wallet-1",
+  id: "6f32f7dc-b76b-4e16-9d4c-9a5bed4dab01",
   name: "Cash",
   currency: "THB",
   type: "DEBIT",
@@ -28,14 +28,14 @@ const wallet: WalletRecord = {
   createdAt,
 };
 const category: CategoryRecord = {
-  id: "category-1",
+  id: "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
   name: "Food",
   type: "EXPENSE",
   isActive: false,
   createdAt,
 };
 const record: TransactionRecord = {
-  id: "transaction-1",
+  id: "f27e6d3b-30a8-4efb-81bd-b36450cb1ef3",
   walletId: wallet.id,
   walletName: wallet.name,
   type: "EXPENSE",
@@ -106,7 +106,10 @@ describe("SyncRepository with SQLite", () => {
       database = await getSyncDatabase();
     });
     nextId = 0;
-    repository = new SyncRepository(async () => database, () => `op-${++nextId}`);
+    repository = new SyncRepository(
+      async () => database,
+      () => `00000000-0000-0000-0000-${String(++nextId).padStart(12, "0")}`,
+    );
   });
 
   afterEach(() => {
@@ -307,7 +310,10 @@ describe("SyncRepository with SQLite", () => {
   });
 
   it("rolls back the entity write when the outbox write fails", async () => {
-    const fixedIdRepository = new SyncRepository(async () => database, () => "same-operation");
+    const fixedIdRepository = new SyncRepository(
+      async () => database,
+      () => "00000000-0000-0000-0000-000000000001",
+    );
     await fixedIdRepository.saveRecord(scope, "wallet", wallet, createdAt);
     await expect(
       fixedIdRepository.saveRecord(scope, "category", category, createdAt),
