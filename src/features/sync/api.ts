@@ -7,6 +7,9 @@ import type {
 } from "@/features/sync/dto";
 import type { EntityType } from "@/features/sync/types";
 
+export const MAX_SYNC_RECORD_BYTES = 16 * 1024;
+const SYNC_REQUEST_TIMEOUT_MS = 30_000;
+
 const recordFields: Record<EntityType, string[]> = {
   wallet: [
     "id",
@@ -168,6 +171,10 @@ function utf8ByteLength(value: string): number {
   return length;
 }
 
+export function isSyncRecordWithinSizeLimit(record: SyncRecordDTO): boolean {
+  return utf8ByteLength(JSON.stringify(record)) <= MAX_SYNC_RECORD_BYTES;
+}
+
 function assertValidRequest(request: SyncRequestDTO): void {
   if (
     request.version !== 1 ||
@@ -197,7 +204,7 @@ function assertValidRequest(request: SyncRequestDTO): void {
     if (operation.action === "upsert") {
       if (
         !isEntityRecord(operation.record, operation.entityType, operation.id) ||
-        utf8ByteLength(JSON.stringify(operation.record)) > 16 * 1024
+        !isSyncRecordWithinSizeLimit(operation.record)
       ) {
         throw new SyncApiError("The sync request contains an invalid record.");
       }
@@ -315,23 +322,44 @@ export async function postSync(
     );
   }
 
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   let response: Response;
+  let responseText: string;
   try {
-    response = await fetchRequest(url.toString(), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {}),
-      },
-      body: JSON.stringify(request),
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+        reject(new SyncApiError("The sync request timed out."));
+      }, SYNC_REQUEST_TIMEOUT_MS);
     });
+    const fetchResponse = async () => {
+      const result = await fetchRequest(url.toString(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {}),
+        },
+        body: JSON.stringify(request),
+        signal: controller.signal,
+      });
+      return { response: result, responseText: await result.text() };
+    };
+    ({ response, responseText } = await Promise.race([fetchResponse(), deadline]));
   } catch (error) {
     throw new SyncApiError(
-      error instanceof Error ? error.message : "The sync request failed.",
+      timedOut
+        ? "The sync request timed out."
+        : error instanceof Error ? error.message : "The sync request failed.",
     );
+  } finally {
+    if (timeout !== undefined) {
+      clearTimeout(timeout);
+    }
   }
 
-  const responseText = await response.text();
   let payload: unknown;
   try {
     payload = JSON.parse(responseText);
@@ -381,7 +409,7 @@ export function assertResponseMatchesRequest(
       throw new SyncApiError("The sync response did not match the request.");
     }
     if (
-      result.status !== "rejected" &&
+      result.status === "accepted" &&
       ((operation.action === "delete") !== result.deleted)
     ) {
       throw new SyncApiError("The sync response contained an invalid outcome.");

@@ -1,7 +1,10 @@
 import React from "react";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { SyncHomeScreen } from "@/features/sync/SyncHomeScreen";
+import { postSync } from "@/features/sync/api";
+import type { FetchRequest } from "@/features/sync/api";
+import { SyncCoordinator } from "@/features/sync/coordinator";
 import type { SyncCoordinatorPort } from "@/features/sync/coordinator";
 import type { SyncRepositoryPort } from "@/features/sync/repository";
 
@@ -130,6 +133,61 @@ describe("SyncHomeScreen", () => {
       "wallet",
       "wallet-1",
     ));
+  });
+
+  it("re-enables local actions when a sync response body times out", async () => {
+    process.env.EXPO_PUBLIC_BASE_API_URL = "http://192.0.2.1:3000";
+    process.env.EXPO_PUBLIC_ENVIRONMENT = "local";
+    const repository: SyncRepositoryPort = {
+      listRecords: async () => [{
+        entityType: "wallet",
+        record: {
+          id: "wallet-1", name: "Cash", currency: "THB", type: "DEBIT",
+          isActive: true, createdAt: "2026-12-01T00:00:00.000Z",
+        },
+        updatedAt: "2026-12-01T00:00:00.000Z", deleted: false,
+      }],
+      getRejectedOperations: async () => [],
+      getRecord: async () => null,
+      saveRecord: async () => undefined,
+      deleteRecord: async () => undefined,
+      getOutboxBatch: async () => [],
+      getOutboxCount: async () => 0,
+      getSyncState: async () => ({}),
+      applySyncPage: async () => undefined,
+    };
+    const fetchRequest = jest.fn<FetchRequest>().mockResolvedValue({
+      ok: true, status: 200, text: () => new Promise<string>(() => undefined),
+    } as Response);
+    const coordinator = new SyncCoordinator(
+      repository,
+      (baseUrl, token, request) => postSync(baseUrl, token, request, fetchRequest),
+    );
+    const view = await render(<SyncHomeScreen repository={repository} coordinator={coordinator} />);
+    const sampleButton = await view.findByRole("button", { name: "Add sample data" });
+    await waitFor(() => expect(sampleButton).toBeEnabled());
+    const syncButton = view.getByRole("button", { name: "Sync now" });
+    const refreshButton = view.getByRole("button", { name: "Refresh local records" });
+    const editButton = view.getByRole("button", { name: "Edit" });
+    const deleteButton = view.getByRole("button", { name: "Delete" });
+
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(syncButton);
+      await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+      expect(fetchRequest).toHaveBeenCalledTimes(1);
+      for (const button of [sampleButton, refreshButton, editButton, deleteButton]) {
+        expect(button).toBeDisabled();
+      }
+
+      await act(async () => { await jest.advanceTimersByTimeAsync(30_000); });
+      expect(view.getByText("The sync request timed out.")).toBeTruthy();
+      for (const button of [sampleButton, refreshButton, editButton, deleteButton]) {
+        expect(button).toBeEnabled();
+      }
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("rejects a missing environment instead of defaulting to local", async () => {

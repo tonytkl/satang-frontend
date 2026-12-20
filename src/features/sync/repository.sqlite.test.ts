@@ -170,6 +170,55 @@ describe("SyncRepository with SQLite", () => {
     expect(await repository.getSyncState(scope)).toEqual({ cursor: "cursor" });
   });
 
+  it.each([false, true])(
+    "reconciles an older acknowledgement with a newer shadow (deleted=%s)",
+    async (deleted) => {
+      const draft = { ...wallet, name: "Local draft" };
+      const serverRecord = { ...wallet, name: "Server version" };
+      const serverUpdatedAt = "2026-12-03T00:00:00.000Z";
+      await repository.saveRecord(scope, "wallet", draft, createdAt);
+      const [operation] = await repository.getOutboxBatch(scope);
+      await repository.applySyncPage(scope, { version: 1, operations: [] }, {
+        version: 1, cursor: "newer", results: [], changes: [{
+          entityType: "wallet", id: wallet.id, updatedAt: serverUpdatedAt,
+          revision: 2, deleted, ...(deleted ? {} : { record: serverRecord }),
+        }],
+      });
+      await repository.applySyncPage(scope, { version: 1, operations: [] }, {
+        version: 1, cursor: "older-pull", results: [], changes: [{
+          entityType: "wallet", id: wallet.id, updatedAt: createdAt,
+          revision: 1, deleted: false, record: draft,
+        }],
+      });
+      expect(await repository.getRecord(scope, "wallet", wallet.id)).toMatchObject({
+        record: draft,
+      });
+      expect(await repository.getOutboxCount(scope)).toBe(1);
+
+      await repository.applySyncPage(scope, { version: 1, operations: [operation] }, {
+        version: 1, cursor: "acknowledged", changes: [], results: [{
+          operationId: operation.operationId, entityType: "wallet", id: wallet.id,
+          status: "accepted", updatedAt: createdAt, revision: 1, deleted: false, record: draft,
+        }],
+      });
+
+      const local = await repository.getRecord(scope, "wallet", wallet.id);
+      if (deleted) {
+        expect(local).toBeNull();
+      } else {
+        expect(local).toMatchObject({
+          record: serverRecord, updatedAt: serverUpdatedAt, deleted: false,
+        });
+      }
+      expect(await repository.getOutboxCount(scope)).toBe(0);
+      expect(await database.getFirstAsync<{ revision: number; deleted: number }>(
+        "SELECT revision, deleted FROM server_shadow WHERE environment = ? AND account_id = ? AND id = ?",
+        scope.environment, scope.accountId, wallet.id,
+      )).toMatchObject({ revision: 2, deleted: deleted ? 1 : 0 });
+      expect(await repository.getSyncState(scope)).toEqual({ cursor: "acknowledged" });
+    },
+  );
+
   it("applies remote records and ignores an older change after a tombstone", async () => {
     await repository.applySyncPage(scope, { version: 1, operations: [] }, {
       version: 1, cursor: "first", results: [], changes: [

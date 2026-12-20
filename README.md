@@ -87,12 +87,14 @@ the server remains responsible for token verification.
 SQLite is the source of truth for the prototype. Local edits and outbox
 operations are committed together; sync response pages, acknowledgements,
 server shadow changes, and cursors are applied transactionally. A rejected
-operation stays on-device for correction. Wallets, categories, and transactions
+operation stays on-device for correction. Sync drains sendable outbox operations
+in batches, completing each pull sequence before uploading the next batch.
+Each sync request has a 30-second deadline, including its response body.
+Prototype edits are rejected if their encoded sync record exceeds 16 KiB.
+Wallets, categories, and transactions
 use scoped typed tables; the outbox and server shadow retain JSON snapshots.
 Transaction date and wallet indexes support local queries. Wallet balances are
-not stored or calculated by the app. The current backend still requires and
-returns a wallet balance, so wallet sync is incompatible until it is updated.
-The backend resolves edits using
+not stored or calculated by the app. The backend resolves edits using
 client timestamps, so device clock skew can cause a newer real-world edit to
 lose. Sync is manual, and web sync, token renewal, legacy data migration, and
 background sync are not included. Test iOS and Android using two devices and

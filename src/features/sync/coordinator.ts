@@ -116,9 +116,14 @@ export class SyncCoordinator implements SyncCoordinatorPort {
       }
 
       if (!response.continuation) {
-        return summary;
+        operations = await this.repository.getOutboxBatch(scope, 10);
+        if (operations.length === 0) {
+          return summary;
+        }
+        seenStates.clear();
+      } else {
+        operations = [];
       }
-      operations = [];
     }
   }
 }

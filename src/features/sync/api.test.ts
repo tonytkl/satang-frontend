@@ -1,6 +1,7 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
   assertResponseMatchesRequest,
+  MAX_SYNC_RECORD_BYTES,
   postSync,
   SyncApiError,
 } from "@/features/sync/api";
@@ -78,8 +79,78 @@ describe("sync API", () => {
           Authorization: "Bearer test-id-token",
         },
         body: JSON.stringify(request),
+        signal: expect.anything(),
       }),
     );
+  });
+
+  describe("request deadline", () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("aborts and times out a fetch that never settles", async () => {
+      jest.useFakeTimers();
+      const fetchRequest = jest.fn<FetchRequest>(
+        () => new Promise<Response>(() => undefined),
+      );
+      const result = postSync("https://api.example.test", "", request, fetchRequest);
+      const failure = expect(result).rejects.toThrow("The sync request timed out.");
+      const signal = fetchRequest.mock.calls[0][1]?.signal;
+      expect(signal?.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(29_999);
+      expect(signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await failure;
+      expect(signal?.aborted).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("keeps the original deadline active while the response body stalls", async () => {
+      jest.useFakeTimers();
+      let resolveFetch: ((response: Response) => void) | undefined;
+      const fetchRequest = jest.fn<FetchRequest>(
+        () => new Promise<Response>((resolve) => { resolveFetch = resolve; }),
+      );
+      const text = jest.fn<() => Promise<string>>(
+        () => new Promise<string>(() => undefined),
+      );
+      const result = postSync("https://api.example.test", "", request, fetchRequest);
+      const failure = expect(result).rejects.toThrow("The sync request timed out.");
+      const signal = fetchRequest.mock.calls[0][1]?.signal;
+
+      await jest.advanceTimersByTimeAsync(20_000);
+      const response = await mockFetch(responseBody)("https://api.example.test");
+      response.text = text;
+      resolveFetch?.(response);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(text).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(9_999);
+      expect(signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await failure;
+      expect(signal?.aborted).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("clears the deadline after a completed or failed body read", async () => {
+      jest.useFakeTimers();
+      const fetchRequest = mockFetch(responseBody);
+      await expect(postSync("https://api.example.test", "", request, fetchRequest))
+        .resolves.toEqual(responseBody);
+      const signal = fetchRequest.mock.calls[0][1]?.signal;
+      expect(jest.getTimerCount()).toBe(0);
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(signal?.aborted).toBe(false);
+
+      const response = await mockFetch(responseBody)("https://api.example.test");
+      response.text = async () => { throw new Error("Body read failed"); };
+      const failedBody = jest.fn<FetchRequest>().mockResolvedValue(response);
+      await expect(postSync("https://api.example.test", "", request, failedBody))
+        .rejects.toThrow("Body read failed");
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 
   it("surfaces API errors without disguising them as successful responses", async () => {
@@ -140,7 +211,7 @@ describe("sync API", () => {
       currency: "THB",
       categoryId: "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
       categoryName: "Food",
-      description: "x".repeat(16 * 1024),
+      description: "x".repeat(MAX_SYNC_RECORD_BYTES),
       date: "2026-12-01",
       createdAt: "2026-12-01T00:00:00.000Z",
     };
@@ -179,4 +250,65 @@ describe("sync API", () => {
       "omitted operation results",
     );
   });
+
+  it.each([
+    { action: "upsert" as const, deleted: true },
+    { action: "delete" as const, deleted: false },
+  ])(
+    "accepts a conflict when $action loses to deleted=$deleted",
+    async ({ action, deleted }) => {
+      const operation = request.operations[0];
+      const conflictRequest: SyncRequestDTO = {
+        ...request,
+        operations: [
+          action === "delete"
+            ? { ...operation, action, record: undefined }
+            : operation,
+        ],
+      };
+      const conflictResponse: SyncResponseDTO = {
+        ...responseBody,
+        results: [
+          {
+            ...responseBody.results[0],
+            status: "conflict",
+            deleted,
+            record: deleted ? undefined : wallet,
+          },
+        ],
+      };
+
+      const result = await postSync(
+        "https://api.example.test",
+        "",
+        conflictRequest,
+        mockFetch(conflictResponse),
+      );
+      expect(() =>
+        assertResponseMatchesRequest(result, conflictRequest),
+      ).not.toThrow();
+    },
+  );
+
+  it.each([
+    { action: "upsert" as const, deleted: true },
+    { action: "delete" as const, deleted: false },
+  ])(
+    "rejects an accepted $action result with deleted=$deleted",
+    ({ action, deleted }) => {
+      const operation = request.operations[0];
+      const acceptedRequest: SyncRequestDTO = {
+        ...request,
+        operations: [{ ...operation, action }],
+      };
+      const acceptedResponse: SyncResponseDTO = {
+        ...responseBody,
+        results: [{ ...responseBody.results[0], deleted }],
+      };
+
+      expect(() =>
+        assertResponseMatchesRequest(acceptedResponse, acceptedRequest),
+      ).toThrow("invalid outcome");
+    },
+  );
 });

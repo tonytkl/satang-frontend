@@ -583,38 +583,49 @@ async function storeAuthoritativeVersion(
     throw new Error("Sync version does not contain a matching record.");
   }
   const scopeValues = scopeParams(scope);
-  const current = await transaction.getFirstAsync<{ revision: number }>(
-    `SELECT revision FROM server_shadow
+  const current = await transaction.getFirstAsync<{
+    record_json: string | null;
+    updated_at: string;
+    revision: number;
+    deleted: number;
+  }>(
+    `SELECT record_json, updated_at, revision, deleted FROM server_shadow
       WHERE environment = ? AND account_id = ? AND entity_type = ? AND id = ?`,
     ...scopeValues,
     version.entityType,
     version.id,
   );
+  let record: EntityRecord | undefined;
+  let updatedAt = version.updatedAt;
+  let deleted = version.deleted;
   if (current && current.revision > version.revision) {
-    return;
+    record = current.record_json
+      ? JSON.parse(current.record_json) as EntityRecord
+      : undefined;
+    updatedAt = current.updated_at;
+    deleted = current.deleted === 1;
+  } else {
+    record = version.record
+      ? fromSyncRecordDTO(version.entityType, version.record)
+      : undefined;
+    await transaction.runAsync(
+      `INSERT INTO server_shadow
+        (environment, account_id, entity_type, id, record_json, updated_at, revision, deleted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(environment, account_id, entity_type, id) DO UPDATE SET
+         record_json = excluded.record_json,
+         updated_at = excluded.updated_at,
+         revision = excluded.revision,
+         deleted = excluded.deleted`,
+      ...scopeValues,
+      version.entityType,
+      version.id,
+      record ? JSON.stringify(record) : null,
+      version.updatedAt,
+      version.revision,
+      version.deleted ? 1 : 0,
+    );
   }
-
-  const record = version.record
-    ? fromSyncRecordDTO(version.entityType, version.record)
-    : undefined;
-  const recordJson = record ? JSON.stringify(record) : null;
-  await transaction.runAsync(
-    `INSERT INTO server_shadow
-      (environment, account_id, entity_type, id, record_json, updated_at, revision, deleted)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(environment, account_id, entity_type, id) DO UPDATE SET
-       record_json = excluded.record_json,
-       updated_at = excluded.updated_at,
-       revision = excluded.revision,
-       deleted = excluded.deleted`,
-    ...scopeValues,
-    version.entityType,
-    version.id,
-    recordJson,
-    version.updatedAt,
-    version.revision,
-    version.deleted ? 1 : 0,
-  );
 
   const pending = await transaction.getFirstAsync<{ operation_id: string }>(
     `SELECT operation_id FROM sync_outbox
@@ -630,7 +641,7 @@ async function storeAuthoritativeVersion(
 
   await upsertLocalRecord(
     transaction, scope, version.entityType, version.id, record,
-    version.updatedAt, version.deleted,
+    updatedAt, deleted,
   );
 }
 

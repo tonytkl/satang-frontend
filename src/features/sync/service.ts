@@ -1,4 +1,9 @@
 import { randomUUID } from "expo-crypto";
+import {
+  isSyncRecordWithinSizeLimit,
+  MAX_SYNC_RECORD_BYTES,
+} from "@/features/sync/api";
+import { toSyncRecordDTO } from "@/features/sync/mappers";
 import type { SyncRepositoryPort } from "@/features/sync/repository";
 import type {
   CategoryRecord,
@@ -171,6 +176,11 @@ export async function editLocalRecord(
   }
 
   validateRecord(entityType, edited);
+  if (!isSyncRecordWithinSizeLimit(toSyncRecordDTO(entityType, edited))) {
+    throw new Error(
+      `The edited record exceeds the ${MAX_SYNC_RECORD_BYTES / 1024} KiB sync limit.`,
+    );
+  }
   await repository.saveRecord(scope, entityType, edited, now());
 }
 
