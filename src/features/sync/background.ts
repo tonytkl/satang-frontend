@@ -18,6 +18,8 @@ type BackgroundSyncOptions = {
   onError?: (error: unknown) => void;
 };
 
+const MAX_RETRY_DELAY_MS = 5 * 60 * 1000;
+
 function scopesMatch(left: SyncScope, right: SyncScope): boolean {
   return (
     left.environment === right.environment &&
@@ -31,6 +33,7 @@ export class BackgroundSyncController {
   private unsubscribe: (() => void) | undefined;
   private lastStartedAt = Number.NEGATIVE_INFINITY;
   private pending = false;
+  private consecutiveFailures = 0;
 
   constructor(private readonly options: BackgroundSyncOptions) {}
 
@@ -70,10 +73,12 @@ export class BackgroundSyncController {
       return;
     }
 
-    const delay = Math.max(
-      0,
-      this.options.throttleMs - (Date.now() - this.lastStartedAt),
+    const retryMultiplier = 2 ** Math.max(0, this.consecutiveFailures - 1);
+    const minimumDelay = Math.min(
+      this.options.throttleMs * retryMultiplier,
+      MAX_RETRY_DELAY_MS,
     );
+    const delay = Math.max(0, minimumDelay - (Date.now() - this.lastStartedAt));
     if (delay > 0) {
       this.timer = setTimeout(() => {
         this.timer = undefined;
@@ -100,7 +105,10 @@ export class BackgroundSyncController {
           target.baseUrl,
           target.token,
         );
+        this.consecutiveFailures = 0;
       } catch (error) {
+        this.consecutiveFailures += 1;
+        this.pending = true;
         this.options.onError?.(error);
       } finally {
         this.activeSync = undefined;

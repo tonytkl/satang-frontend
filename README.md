@@ -79,6 +79,7 @@ The app starts one sync when it opens. Successful wallet, category, and
 transaction changes request another sync. Continuous local edits are coalesced
 so sync starts no more often than `EXPO_PUBLIC_SYNC_THROTTLE_SECONDS`; changes
 made during an active sync produce one follow-up when the throttle permits.
+Failed syncs retain pending work and retry with capped exponential backoff.
 Remote records applied by a sync do not create additional local-change triggers.
 
 Local SAM uses the backend's `local-user` identity. On a physical device, set
@@ -88,7 +89,11 @@ background sync can start. Local records, outbox, server shadow, and pull cursor
 are isolated by environment and account. The server remains responsible for
 token verification.
 
-SQLite is the source of truth. Local edits and outbox
+SQLite is the source of truth. All native database transactions are serialized
+through one shared write queue so local edits cannot overlap sync-page writes.
+Local edits are validated against the sync API rules before any outbox entry is
+committed, preventing invalid records from repeatedly blocking valid uploads.
+Local edits and outbox
 operations are committed together; sync response pages, acknowledgements,
 server shadow changes, and cursors are applied transactionally. A rejected
 operation stays on-device for correction. Sync drains sendable outbox operations
@@ -104,6 +109,10 @@ lose. Token renewal, legacy data migration, and OS-level sync while the app is
 terminated are not included. Test iOS and Android using two devices and offline
 edits before relying on the flow. Ensure the backend sync dataset is fresh
 before rollout; the sync layer does not migrate or delete legacy data.
+
+The web build displays an availability placeholder and uses a platform-specific
+entry point, so it does not bundle Expo SQLite or initialize background sync.
+Native platforms continue to use Expo's exclusive SQLite transactions.
 
 ## Unit tests
 

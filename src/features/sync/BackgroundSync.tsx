@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { BackgroundSyncController } from "@/features/sync/background";
 import {
   getBackgroundSyncTarget,
@@ -9,6 +10,10 @@ import { subscribeToRecordChanges } from "@/features/sync/events";
 
 export function BackgroundSync() {
   useEffect(() => {
+    if (Platform.OS === "web") {
+      return;
+    }
+
     let controller: BackgroundSyncController | undefined;
     try {
       controller = new BackgroundSyncController({

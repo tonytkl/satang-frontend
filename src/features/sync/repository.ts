@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import type { SQLiteBindValue } from "expo-sqlite";
 import { getSyncDatabase, type SyncDatabase } from "@/db/database";
+import { assertValidSyncOperation } from "@/features/sync/api";
 import { notifyRecordChanged } from "@/features/sync/events";
 import type {
   RemoteChangeDTO,
@@ -336,9 +337,17 @@ export class SyncRepository implements SyncRepositoryPort {
     record: EntityRecord,
     updatedAt = this.now(),
   ): Promise<void> {
-    const database = await this.openDatabase();
     const operationId = this.createId();
     const recordJson = JSON.stringify(record);
+    assertValidSyncOperation({
+      operationId,
+      entityType,
+      action: "upsert",
+      id: record.id,
+      updatedAt,
+      record,
+    });
+    const database = await this.openDatabase();
     const scopeValues = scopeParams(scope);
 
     await database.withTransaction(async (transaction) => {
@@ -373,8 +382,15 @@ export class SyncRepository implements SyncRepositoryPort {
     id: string,
     updatedAt = this.now(),
   ): Promise<void> {
-    const database = await this.openDatabase();
     const operationId = this.createId();
+    assertValidSyncOperation({
+      operationId,
+      entityType,
+      action: "delete",
+      id,
+      updatedAt,
+    });
+    const database = await this.openDatabase();
     const scopeValues = scopeParams(scope);
 
     await database.withTransaction(async (transaction) => {

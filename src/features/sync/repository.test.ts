@@ -79,6 +79,46 @@ describe("SyncRepository", () => {
     });
   });
 
+  it("rejects an invalid record before opening the database", async () => {
+    const openDatabase = jest.fn(async () => createDatabase().database);
+    const repository = new SyncRepository(
+      openDatabase,
+      () => "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
+      () => "2026-12-01T01:00:00.000Z",
+    );
+
+    await expect(
+      repository.saveRecord(scope, "wallet", { ...wallet, name: "   " }),
+    ).rejects.toThrow("invalid record");
+    expect(openDatabase).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized record before opening the database", async () => {
+    const openDatabase = jest.fn(async () => createDatabase().database);
+    const repository = new SyncRepository(
+      openDatabase,
+      () => "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
+      () => "2026-12-01T01:00:00.000Z",
+    );
+
+    await expect(
+      repository.saveRecord(scope, "transaction", {
+        id: "6f32f7dc-b76b-4e16-9d4c-9a5bed4dab01",
+        walletId: "f27e6d3b-30a8-4efb-81bd-b36450cb1ef3",
+        walletName: "Cash",
+        type: "EXPENSE",
+        amount: 10,
+        currency: "THB",
+        categoryId: "f7d4fbd3-0c2e-48ca-86f3-d3cf4f0f3e0f",
+        categoryName: "Food",
+        description: "x".repeat(16 * 1024),
+        date: "2026-12-01",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      }),
+    ).rejects.toThrow("invalid record");
+    expect(openDatabase).not.toHaveBeenCalled();
+  });
+
   it("applies an acknowledgement and page cursor in one transaction", async () => {
     const { database, statements, setFirstRow } = createDatabase();
     const operation: SyncOperation = {

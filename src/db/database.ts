@@ -4,6 +4,7 @@ import {
   type SQLiteDatabase,
   type SQLiteRunResult,
 } from "expo-sqlite";
+import { Platform } from "react-native";
 
 export interface SyncDatabase {
   execAsync(source: string): Promise<void>;
@@ -21,16 +22,41 @@ export interface SyncDatabase {
   ): Promise<void>;
 }
 
-function adaptDatabase(database: SQLiteDatabase): SyncDatabase {
+type SQLiteConnection = Pick<
+  SQLiteDatabase,
+  "execAsync" | "runAsync" | "getFirstAsync" | "getAllAsync"
+>;
+
+function adaptConnection(database: SQLiteConnection): SyncDatabase {
   return {
     execAsync: (source) => database.execAsync(source),
     runAsync: (source, ...params) => database.runAsync(source, ...params),
     getFirstAsync: (source, ...params) =>
       database.getFirstAsync(source, ...params),
     getAllAsync: (source, ...params) => database.getAllAsync(source, ...params),
+    withTransaction: () =>
+      Promise.reject(new Error("Nested transactions are not supported.")),
+  };
+}
+
+function adaptDatabase(database: SQLiteDatabase): SyncDatabase {
+  let transactionQueue = Promise.resolve();
+  const enqueueTransaction = (task: () => Promise<void>): Promise<void> => {
+    const transaction = transactionQueue.then(task);
+    transactionQueue = transaction.then(
+      () => undefined,
+      () => undefined,
+    );
+    return transaction;
+  };
+
+  return {
+    ...adaptConnection(database),
     withTransaction: (task) =>
-      database.withExclusiveTransactionAsync((transaction) =>
-        task(adaptDatabase(transaction)),
+      enqueueTransaction(() =>
+        database.withExclusiveTransactionAsync((transaction) =>
+          task(adaptConnection(transaction)),
+        ),
       ),
   };
 }
@@ -133,6 +159,10 @@ const MIGRATIONS: readonly string[] = [
 ];
 
 export function getSyncDatabase(): Promise<SyncDatabase> {
+  if (Platform.OS === "web") {
+    return Promise.reject(new Error("The sync database is unavailable on web."));
+  }
+
   if (!databasePromise) {
     databasePromise = (async () => {
       try {

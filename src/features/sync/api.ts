@@ -1,6 +1,7 @@
 import type {
   MutationResultDTO,
   RemoteChangeDTO,
+  SyncOperationDTO,
   SyncRecordDTO,
   SyncRequestDTO,
   SyncResponseDTO,
@@ -175,6 +176,30 @@ export function isSyncRecordWithinSizeLimit(record: SyncRecordDTO): boolean {
   return utf8ByteLength(JSON.stringify(record)) <= MAX_SYNC_RECORD_BYTES;
 }
 
+export function assertValidSyncOperation(operation: SyncOperationDTO): void {
+  if (
+    !uuidPattern.test(operation.operationId) ||
+    !uuidPattern.test(operation.id) ||
+    (operation.entityType !== "wallet" &&
+      operation.entityType !== "category" &&
+      operation.entityType !== "transaction") ||
+    !isUtcTimestamp(operation.updatedAt)
+  ) {
+    throw new SyncApiError("The sync request contains an invalid operation.");
+  }
+
+  if (operation.action === "upsert") {
+    if (
+      !isEntityRecord(operation.record, operation.entityType, operation.id) ||
+      !isSyncRecordWithinSizeLimit(operation.record)
+    ) {
+      throw new SyncApiError("The sync request contains an invalid record.");
+    }
+  } else if (operation.action !== "delete" || operation.record !== undefined) {
+    throw new SyncApiError("The sync request contains an invalid operation.");
+  }
+}
+
 function assertValidRequest(request: SyncRequestDTO): void {
   if (
     request.version !== 1 ||
@@ -188,29 +213,11 @@ function assertValidRequest(request: SyncRequestDTO): void {
   }
   const operationIds = new Set<string>();
   for (const operation of request.operations) {
-    if (
-      !uuidPattern.test(operation.operationId) ||
-      operationIds.has(operation.operationId) ||
-      !uuidPattern.test(operation.id) ||
-      (operation.entityType !== "wallet" &&
-        operation.entityType !== "category" &&
-        operation.entityType !== "transaction") ||
-      !isUtcTimestamp(operation.updatedAt)
-    ) {
+    if (operationIds.has(operation.operationId)) {
       throw new SyncApiError("The sync request contains an invalid operation.");
     }
     operationIds.add(operation.operationId);
-
-    if (operation.action === "upsert") {
-      if (
-        !isEntityRecord(operation.record, operation.entityType, operation.id) ||
-        !isSyncRecordWithinSizeLimit(operation.record)
-      ) {
-        throw new SyncApiError("The sync request contains an invalid record.");
-      }
-    } else if (operation.action !== "delete" || operation.record !== undefined) {
-      throw new SyncApiError("The sync request contains an invalid operation.");
-    }
+    assertValidSyncOperation(operation);
   }
 
   if (utf8ByteLength(JSON.stringify(request)) > 512 * 1024) {

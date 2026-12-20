@@ -120,6 +120,49 @@ describe("BackgroundSyncController", () => {
     controller.stop();
   });
 
+  it("retries a failed sync with throttled backoff", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-01T00:00:00.000Z"));
+    const sync = jest
+      .fn<(target: BackgroundSyncTarget) => Promise<SyncSummary>>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(summary);
+    const { controller, coordinator } = createController(sync, 5_000);
+
+    controller.start();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(coordinator.sync).toHaveBeenCalledTimes(1);
+
+    await jest.advanceTimersByTimeAsync(4_999);
+    expect(coordinator.sync).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(coordinator.sync).toHaveBeenCalledTimes(2);
+
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(coordinator.sync).toHaveBeenCalledTimes(2);
+    controller.stop();
+  });
+
+  it("does not continue retrying after it is stopped", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-01T00:00:00.000Z"));
+    const { controller, coordinator } = createController(
+      async () => {
+        throw new Error("offline");
+      },
+      5_000,
+    );
+
+    controller.start();
+    await Promise.resolve();
+    await Promise.resolve();
+    controller.stop();
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    expect(coordinator.sync).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores changes belonging to another account or environment", async () => {
     const { controller, coordinator, notify } = createController(
       async () => summary,

@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 
 jest.mock("expo-sqlite", () => ({
   openDatabaseAsync: jest.fn(),
@@ -33,6 +40,37 @@ const { openDatabaseAsync } = jest.requireMock<MockSQLite>("expo-sqlite");
 describe("getSyncDatabase", () => {
   beforeEach(() => {
     openDatabaseAsync.mockReset();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("provides a web module without loading expo-sqlite", async () => {
+    const { getSyncDatabase } =
+      jest.requireActual<typeof import("@/db/database.web")>(
+        "@/db/database.web",
+      );
+
+    await expect(getSyncDatabase()).rejects.toThrow(
+      "The sync database is unavailable on web.",
+    );
+    expect(openDatabaseAsync).not.toHaveBeenCalled();
+  });
+
+  it("does not initialize the database on web", async () => {
+    await jest.isolateModulesAsync(async () => {
+      const isolatedPlatform =
+        jest.requireActual<typeof import("react-native")>("react-native").Platform;
+      jest.replaceProperty(isolatedPlatform, "OS", "web");
+      const { getSyncDatabase } =
+        jest.requireActual<typeof import("@/db/database")>("@/db/database");
+
+      await expect(getSyncDatabase()).rejects.toThrow(
+        "The sync database is unavailable on web.",
+      );
+      expect(openDatabaseAsync).not.toHaveBeenCalled();
+    });
   });
 
   it("initializes a fresh database once and migrates inside a transaction", async () => {
@@ -94,6 +132,55 @@ describe("getSyncDatabase", () => {
       expect(database.getFirstAsync).toHaveBeenCalledWith("PRAGMA user_version");
       expect(database.withExclusiveTransactionAsync).not.toHaveBeenCalled();
       expect(transaction.execAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  it("serializes overlapping transactions", async () => {
+    const { database } = createNativeDatabase(1);
+    openDatabaseAsync.mockResolvedValue(database);
+
+    await jest.isolateModulesAsync(async () => {
+      const { getSyncDatabase } =
+        jest.requireActual<typeof import("@/db/database")>("@/db/database");
+      const syncDatabase = await getSyncDatabase();
+      let releaseFirstTransaction: () => void = () => undefined;
+      const firstTransactionBlocked = new Promise<void>((resolve) => {
+        releaseFirstTransaction = resolve;
+      });
+
+      const first = syncDatabase.withTransaction(async () => {
+        await firstTransactionBlocked;
+      });
+      const second = syncDatabase.withTransaction(async () => undefined);
+
+      await Promise.resolve();
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(1);
+
+      releaseFirstTransaction();
+      await Promise.all([first, second]);
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("continues the transaction queue after a failure", async () => {
+    const { database } = createNativeDatabase(1);
+    openDatabaseAsync.mockResolvedValue(database);
+    const transactionError = new Error("transaction failed");
+
+    await jest.isolateModulesAsync(async () => {
+      const { getSyncDatabase } =
+        jest.requireActual<typeof import("@/db/database")>("@/db/database");
+      const syncDatabase = await getSyncDatabase();
+
+      await expect(
+        syncDatabase.withTransaction(async () => {
+          throw transactionError;
+        }),
+      ).rejects.toBe(transactionError);
+      await expect(
+        syncDatabase.withTransaction(async () => undefined),
+      ).resolves.toBeUndefined();
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
     });
   });
 
