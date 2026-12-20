@@ -179,6 +179,26 @@ describe("sync API", () => {
     ).rejects.toBeInstanceOf(SyncApiError);
   });
 
+  it("normalizes omitted false deletion from older servers", async () => {
+    const oldServerResponse = {
+      ...responseBody,
+      results: responseBody.results.map(
+        ({ deleted: _deleted, ...result }) => result,
+      ),
+    };
+
+    await expect(
+      postSync(
+        "http://127.0.0.1:3000",
+        "",
+        request,
+        mockFetch(oldServerResponse),
+      ),
+    ).resolves.toMatchObject({
+      results: [{ deleted: false }],
+    });
+  });
+
   it("rejects invalid local records before sending them", async () => {
     const fetchRequest = mockFetch(responseBody);
     await expect(

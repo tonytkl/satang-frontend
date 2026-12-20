@@ -279,6 +279,19 @@ function isRemoteChange(value: unknown): value is RemoteChangeDTO {
 }
 
 function parseResponse(value: unknown): SyncResponseDTO {
+  if (isObject(value) && Array.isArray(value.results)) {
+    value.results = value.results.map((result) => {
+      if (
+        isObject(result) &&
+        (result.status === "accepted" || result.status === "conflict") &&
+        result.deleted === undefined
+      ) {
+        return { ...result, deleted: false };
+      }
+      return result;
+    });
+  }
+
   if (
     !isObject(value) ||
     value.version !== 1 ||
