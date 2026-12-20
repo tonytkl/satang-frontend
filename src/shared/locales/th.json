@@ -5,5 +5,45 @@
     "addTransaction": "เพิ่มรายการ",
     "budget": "งบประมาณ",
     "more": "เพิ่มเติม"
+  },
+  "more": {
+    "manageSubtitle": "จัดการบัญชีและหมวดหมู่ที่ใช้ใน Satang",
+    "wallets": "กระเป๋าเงิน",
+    "categories": "หมวดหมู่",
+    "walletsDescription": "เงินสด บัตร บัญชีธนาคาร และการลงทุน",
+    "categoriesDescription": "จัดกลุ่มรายรับ รายจ่าย และการโอนเงิน",
+    "back": "ย้อนกลับ",
+    "addNew": "เพิ่มใหม่",
+    "walletFormSubtitle": "เพิ่มกระเป๋าเงินเพื่อติดตามเงินในอีกบัญชีหนึ่ง",
+    "categoryFormSubtitle": "สร้างหมวดหมู่เพื่อจัดกลุ่มรายการของคุณ",
+    "name": "ชื่อ",
+    "currency": "สกุลเงิน",
+    "type": "ประเภท",
+    "walletNamePlaceholder": "เช่น บัญชีใช้จ่าย",
+    "categoryNamePlaceholder": "เช่น ของใช้ประจำวัน",
+    "currencyPlaceholder": "USD",
+    "createWallet": "สร้างกระเป๋าเงิน",
+    "createCategory": "สร้างหมวดหมู่",
+    "saveChanges": "บันทึกการแก้ไข",
+    "editFormSubtitle": "แก้ไขรายละเอียดของรายการนี้",
+    "emptyWallets": "ยังไม่มีกระเป๋าเงิน",
+    "emptyCategories": "ยังไม่มีหมวดหมู่",
+    "emptyWalletsDescription": "สร้างกระเป๋าเงินแรกเพื่อเริ่มติดตามเงินของคุณ",
+    "emptyCategoriesDescription": "สร้างหมวดหมู่แรกเพื่อจัดกลุ่มรายการ",
+    "retry": "ลองอีกครั้ง",
+    "types": {
+      "debit": "เดบิต",
+      "credit": "เครดิต",
+      "investment": "การลงทุน",
+      "income": "รายรับ",
+      "expense": "รายจ่าย",
+      "transfer": "โอนเงิน"
+    },
+    "errors": {
+      "title": "ไม่สามารถโหลดรายการได้",
+      "load": "รายการที่บันทึกไว้ไม่พร้อมใช้งานชั่วคราว",
+      "save": "ไม่สามารถบันทึกรายการได้ กรุณาลองอีกครั้ง",
+      "validation": "กรุณาระบุชื่อและรหัสสกุลเงินสามตัวอักษรที่ถูกต้อง"
+    }
   }
 }

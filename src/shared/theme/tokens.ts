@@ -73,6 +73,16 @@ export const radii = {
   pill: 999,
 } as const;
 
+export const iconSizes = {
+  xs: 18,
+  sm: 20,
+  md: 22,
+  lg: 24,
+  xl: 28,
+  "2xl": 32,
+  "3xl": 36,
+} as const;
+
 export const typography = {
   fontFamily: {
     heading: {
@@ -150,6 +160,7 @@ export const designTokens = {
   padding,
   layout,
   radii,
+  iconSizes,
   typography,
   borderWidths,
   shadows,

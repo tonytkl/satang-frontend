@@ -9,7 +9,7 @@ import {
 } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, typography } from "@/shared/theme/tokens";
+import { colors, iconSizes, typography } from "@/shared/theme/tokens";
 
 const navItems = [
   { route: "index", label: "Home", Icon: House },
@@ -65,7 +65,11 @@ export function MainTabBar({
                   onPress={onPress}
                   style={styles.actionButton}
                 >
-                  <Plus color={colors.onPrimary} size={24} strokeWidth={2.5} />
+                  <Plus
+                    color={colors.onPrimary}
+                    size={iconSizes.lg}
+                    strokeWidth={2.5}
+                  />
                 </Button>
               </View>
             );
@@ -87,7 +91,11 @@ export function MainTabBar({
               style={styles.tabButton}
             >
               <View style={styles.tabContent}>
-                <Icon color={color} size={22} strokeWidth={focused ? 2.4 : 2} />
+                <Icon
+                  color={color}
+                  size={iconSizes.md}
+                  strokeWidth={focused ? 2.4 : 2}
+                />
                 <ButtonText
                   style={[
                     styles.label,

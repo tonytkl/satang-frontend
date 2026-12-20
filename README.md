@@ -67,6 +67,31 @@ npm test -- --runInBand
 
 The app-wide Redux store is provided from `src/app/_layout.tsx`. Import typed hooks from `@/store/hooks` (`useAppDispatch`, `useAppSelector`, and `useAppStore`) and register feature slice reducers in `src/store/index.ts` as app state is introduced.
 
+### Forms
+
+The app uses React Hook Form for form state, controlled field updates, and
+validation. Shared form primitives live in `src/shared/components/Form/`:
+
+- `Form` accepts a typed `UseFormReturn` and wraps fields in `FormProvider`.
+  It validates with `handleSubmit` before calling `onSubmit`.
+- `FormField`, `FormTextInput`, and `FormSegmentedControl` provide the shared
+  layout and design-token styling.
+- React Native inputs are connected with `Controller` so `onChangeText`,
+  `onBlur`, and the current value remain synchronized with React Hook Form.
+- Keep domain-specific fields and submission mapping in a feature component,
+  such as `ManagedEntityForm`. Keep persistence and route orchestration in the
+  feature screen.
+
+When adding another form, define a typed value object and create the form with
+`useForm<TValues>`. Pass that instance to `Form`, compose shared fields beneath
+it, and use `Controller` for each controlled control. Add validation rules near
+the field. Use `onInvalid` for presentation-specific validation feedback and
+keep asynchronous save handling in the feature screen.
+
+Prefer `defaultValues` over mirroring the same values into component state.
+The transaction form can reuse this structure while retaining its own value
+type, validation rules, fields, and persistence behavior.
+
 ## Localization
 
 The app uses i18next and react-i18next for translations. English is the default language; English and Thai strings are stored in `src/shared/locales/en.json` and `src/shared/locales/th.json`.

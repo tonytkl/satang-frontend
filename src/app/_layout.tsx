@@ -67,6 +67,8 @@ export default function RootLayout() {
             <Tabs.Screen name="add" options={{ title: "Add transaction" }} />
             <Tabs.Screen name="budget" options={{ title: "Budget" }} />
             <Tabs.Screen name="more" options={{ title: "More" }} />
+            <Tabs.Screen name="wallets" options={{ href: null }} />
+            <Tabs.Screen name="categories" options={{ href: null }} />
           </Tabs>
         </SafeAreaProvider>
       </GluestackUIProvider>
