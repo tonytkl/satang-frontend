@@ -18,6 +18,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
 import "@/shared/i18n";
 import { MainTabBar } from "@/shared/components/MainTabBar";
+import { BackgroundSync } from "@/features/sync/BackgroundSync";
 import { colors } from "@/shared/theme/tokens";
 import { store } from "@/store";
 
@@ -52,6 +53,7 @@ export default function RootLayout() {
     <Provider store={store}>
       <GluestackUIProvider mode="light">
         <SafeAreaProvider>
+          <BackgroundSync />
           <Tabs
             tabBar={(props) => <MainTabBar {...props} />}
             screenOptions={{

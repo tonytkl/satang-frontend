@@ -1,6 +1,8 @@
-import { SyncHomeScreen } from "@/features/sync/SyncHomeScreen";
+import { useTranslation } from "react-i18next";
+import { PageTitle } from "@/shared/components/PageTitle";
 
-// TODO: Replace the prototype sync screen with the real home screen.
 export default function Index() {
-  return <SyncHomeScreen />;
+  const { t } = useTranslation();
+
+  return <PageTitle title={t("pageTitles.home")} />;
 }

@@ -2,7 +2,7 @@
 
 The Satang mobile app is built with Expo, React Native, and Expo Router. Its UI layer uses Gluestack, Maestro is used for end-to-end testing, and SQLite is the local source of truth for offline-first data.
 
-The home route currently hosts a temporary local-first sync test screen. Other routes remain starter screens.
+The app uses a local SQLite source of truth and runs sync in the background. The home and other route screens remain starter screens.
 
 ## Get started
 
@@ -13,8 +13,10 @@ npm start
 ```
 
 Set `EXPO_PUBLIC_BASE_API_URL` and `EXPO_PUBLIC_ENVIRONMENT` (`local`, `staging`,
-or `prod`) in `.env.local`. Expo embeds public environment variables in the app,
-so do not put credentials in them. Reload the app after changing the values.
+or `prod`) in `.env.local`. `EXPO_PUBLIC_SYNC_THROTTLE_SECONDS` controls the
+maximum frequency of local-change syncs and defaults to 10 seconds. Expo embeds
+public environment variables in the app, so do not put credentials in them.
+Reload the app after changing the values.
 
 Use the Expo development build or a simulator/device to run the app. For projects using native modules not included in Expo Go, create and run a development build.
 
@@ -71,35 +73,37 @@ The app uses i18next and react-i18next for translations. English is the default 
 
 When adding or changing UI text, add the same translation key to both locale JSON files and use `useTranslation()` with that key in the screen or component. The page title keys are grouped under `pageTitles` (for example, `t("pageTitles.home")`). Register additional locale files in `src/shared/i18n.ts`. Language switching is not exposed in the UI yet.
 
-## Manual sync prototype
+## Background sync
 
-The home screen contains temporary controls for the authenticated `POST /api/v1.0/sync` endpoint. The environment is selected in `.env.local`.
+The app starts one sync when it opens. Successful wallet, category, and
+transaction changes request another sync. Continuous local edits are coalesced
+so sync starts no more often than `EXPO_PUBLIC_SYNC_THROTTLE_SECONDS`; changes
+made during an active sync produce one follow-up when the throttle permits.
+Remote records applied by a sync do not create additional local-change triggers.
+
 Local SAM uses the backend's `local-user` identity. On a physical device, set
 the API URL to the development machine's reachable address. Staging and
-production require an HTTPS API base URL and a Cognito ID token. The temporary
-screen also allows editing the URL in memory. The token is held in memory only.
-Local records, outbox, server shadow, and pull cursor are isolated by
-environment and account. Production sync writes to the real backend.
-The shared scope function accepts an account ID; it does not authenticate it.
-The temporary screen decodes the token subject only to select a local namespace;
-the server remains responsible for token verification.
+production require an HTTPS API base URL and an authenticated app session before
+background sync can start. Local records, outbox, server shadow, and pull cursor
+are isolated by environment and account. The server remains responsible for
+token verification.
 
-SQLite is the source of truth for the prototype. Local edits and outbox
+SQLite is the source of truth. Local edits and outbox
 operations are committed together; sync response pages, acknowledgements,
 server shadow changes, and cursors are applied transactionally. A rejected
 operation stays on-device for correction. Sync drains sendable outbox operations
 in batches, completing each pull sequence before uploading the next batch.
 Each sync request has a 30-second deadline, including its response body.
-Prototype edits are rejected if their encoded sync record exceeds 16 KiB.
+Uploaded records are rejected if their encoded sync record exceeds 16 KiB.
 Wallets, categories, and transactions
 use scoped typed tables; the outbox and server shadow retain JSON snapshots.
 Transaction date and wallet indexes support local queries. Wallet balances are
 not stored or calculated by the app. The backend resolves edits using
 client timestamps, so device clock skew can cause a newer real-world edit to
-lose. Sync is manual, and web sync, token renewal, legacy data migration, and
-background sync are not included. Test iOS and Android using two devices and
-offline edits before relying on the flow. Ensure the backend sync dataset is
-fresh before rollout; this prototype does not migrate or delete legacy data.
+lose. Token renewal, legacy data migration, and OS-level sync while the app is
+terminated are not included. Test iOS and Android using two devices and offline
+edits before relying on the flow. Ensure the backend sync dataset is fresh
+before rollout; the sync layer does not migrate or delete legacy data.
 
 ## Unit tests
 

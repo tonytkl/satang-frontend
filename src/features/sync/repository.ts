@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import type { SQLiteBindValue } from "expo-sqlite";
 import { getSyncDatabase, type SyncDatabase } from "@/db/database";
+import { notifyRecordChanged } from "@/features/sync/events";
 import type {
   RemoteChangeDTO,
   SyncRecordDTO,
@@ -363,6 +364,7 @@ export class SyncRepository implements SyncRepositoryPort {
         updatedAt,
       );
     });
+    notifyRecordChanged({ scope, entityType, id: record.id });
   }
 
   async deleteRecord(
@@ -422,6 +424,7 @@ export class SyncRepository implements SyncRepositoryPort {
         updatedAt,
       );
     });
+    notifyRecordChanged({ scope, entityType, id });
   }
 
   async getOutboxBatch(

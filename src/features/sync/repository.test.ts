@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import type { SQLiteBindValue } from "expo-sqlite";
 import type { SyncDatabase } from "@/db/database";
 import type { SyncResponseDTO } from "@/features/sync/dto";
+import { subscribeToRecordChanges } from "@/features/sync/events";
 import { SyncRepository } from "@/features/sync/repository";
 import type { SyncOperation } from "@/features/sync/types";
 
@@ -53,8 +54,14 @@ describe("SyncRepository", () => {
       () => "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
       () => "2026-12-01T01:00:00.000Z",
     );
+    const listener = jest.fn();
+    const unsubscribe = subscribeToRecordChanges(listener);
 
-    await repository.saveRecord(scope, "wallet", wallet);
+    try {
+      await repository.saveRecord(scope, "wallet", wallet);
+    } finally {
+      unsubscribe();
+    }
 
     expect(database.withTransaction).toHaveBeenCalledTimes(1);
     expect(statements).toHaveLength(3);
@@ -65,6 +72,11 @@ describe("SyncRepository", () => {
       "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
     );
     expect(statements[2].sql).toContain("'upsert'");
+    expect(listener).toHaveBeenCalledWith({
+      scope,
+      entityType: "wallet",
+      id: wallet.id,
+    });
   });
 
   it("applies an acknowledgement and page cursor in one transaction", async () => {
