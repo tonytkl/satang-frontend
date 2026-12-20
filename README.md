@@ -1,15 +1,22 @@
 # Satang mobile app
 
-The Satang mobile app is built with Expo, React Native, and Expo Router. Its planned UI layer uses Gluestack, Maestro is used for end-to-end testing, and SQLite is the local source of truth for offline-first data.
+The Satang mobile app is built with Expo, React Native, and Expo Router. Its UI layer uses Gluestack, Maestro is used for end-to-end testing, and SQLite is the local source of truth for offline-first data.
 
-The app is currently a starter shell. The feature, database, sync, and Maestro directories below describe the intended structure; add them as those parts of the app are implemented.
+The app uses a local SQLite source of truth and runs sync in the background. The home and other route screens remain starter screens.
 
 ## Get started
 
 ```bash
 npm install
+cp .env.example .env.local
 npm start
 ```
+
+Set `EXPO_PUBLIC_BASE_API_URL` and `EXPO_PUBLIC_ENVIRONMENT` (`local`, `staging`,
+or `prod`) in `.env.local`. `EXPO_PUBLIC_SYNC_THROTTLE_SECONDS` controls the
+maximum frequency of local-change syncs and defaults to 10 seconds. Expo embeds
+public environment variables in the app, so do not put credentials in them.
+Reload the app after changing the values.
 
 Use the Expo development build or a simulator/device to run the app. For projects using native modules not included in Expo Go, create and run a development build.
 
@@ -35,13 +42,10 @@ npm test -- --runInBand
     ├── components/
     │   └── ui/                  # Shared Gluestack components/adapters
     ├── features/
-    │   ├── transactions/
-    │   ├── wallets/
-    │   └── categories/
-    ├── db/                      # SQLite connection, schema, and migrations
-    ├── sync/                    # Outbox, pull/push coordination, retries
-    ├── services/                # API client, auth, connectivity
+    │   └── sync/                 # Local records, outbox, API, and coordinator
+    ├── db/                       # SQLite connection and schema migration
     └── shared/                  # Cross-feature types, utilities, and theme tokens
+        ├── config/              # Backend environment and account scope
         └── theme/
             └── tokens.ts        # Shared colors, spacing, typography, and shape tokens
 ```
@@ -68,6 +72,47 @@ The app-wide Redux store is provided from `src/app/_layout.tsx`. Import typed ho
 The app uses i18next and react-i18next for translations. English is the default language; English and Thai strings are stored in `src/shared/locales/en.json` and `src/shared/locales/th.json`.
 
 When adding or changing UI text, add the same translation key to both locale JSON files and use `useTranslation()` with that key in the screen or component. The page title keys are grouped under `pageTitles` (for example, `t("pageTitles.home")`). Register additional locale files in `src/shared/i18n.ts`. Language switching is not exposed in the UI yet.
+
+## Background sync
+
+The app starts one sync when it opens. Successful wallet, category, and
+transaction changes request another sync. Continuous local edits are coalesced
+so sync starts no more often than `EXPO_PUBLIC_SYNC_THROTTLE_SECONDS`; changes
+made during an active sync produce one follow-up when the throttle permits.
+Failed syncs retain pending work and retry with capped exponential backoff.
+Remote records applied by a sync do not create additional local-change triggers.
+
+Local SAM uses the backend's `local-user` identity. On a physical device, set
+the API URL to the development machine's reachable address. Staging and
+production require an HTTPS API base URL and an authenticated app session before
+background sync can start. Local records, outbox, server shadow, and pull cursor
+are isolated by environment and account. The server remains responsible for
+token verification.
+
+SQLite is the source of truth. All native database transactions are serialized
+through one shared write queue so local edits cannot overlap sync-page writes.
+Local edits are validated against the sync API rules before any outbox entry is
+committed, preventing invalid records from repeatedly blocking valid uploads.
+Local edits and outbox
+operations are committed together; sync response pages, acknowledgements,
+server shadow changes, and cursors are applied transactionally. A rejected
+operation stays on-device for correction. Sync drains sendable outbox operations
+in batches, completing each pull sequence before uploading the next batch.
+Each sync request has a 30-second deadline, including its response body.
+Uploaded records are rejected if their encoded sync record exceeds 16 KiB.
+Wallets, categories, and transactions
+use scoped typed tables; the outbox and server shadow retain JSON snapshots.
+Transaction date and wallet indexes support local queries. Wallet balances are
+not stored or calculated by the app. The backend resolves edits using
+client timestamps, so device clock skew can cause a newer real-world edit to
+lose. Token renewal, legacy data migration, and OS-level sync while the app is
+terminated are not included. Test iOS and Android using two devices and offline
+edits before relying on the flow. Ensure the backend sync dataset is fresh
+before rollout; the sync layer does not migrate or delete legacy data.
+
+The web build displays an availability placeholder and uses a platform-specific
+entry point, so it does not bundle Expo SQLite or initialize background sync.
+Native platforms continue to use Expo's exclusive SQLite transactions.
 
 ## Unit tests
 

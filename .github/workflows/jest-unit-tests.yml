@@ -1,0 +1,84 @@
+name: Jest Unit Tests
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+concurrency:
+  group: jest-unit-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test:
+    name: Run Jest unit tests
+    runs-on: ubuntu-latest
+
+    env:
+      MIN_COVERAGE: "80"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Jest unit tests with coverage
+        run: npm test -- --ci --coverage --coverageReporters=json-summary
+
+      - name: Check coverage threshold
+        id: coverage
+        run: |
+          coverage=$(node -e "const summary = require('./coverage/coverage-summary.json'); process.stdout.write(String(summary.total.lines.pct))")
+          echo "coverage=${coverage}" >> "$GITHUB_OUTPUT"
+
+          node -e "
+            const coverage = Number(process.argv[1]);
+            const minimum = Number(process.argv[2]);
+            if (coverage < minimum) {
+              console.error(\`Coverage \${coverage.toFixed(2)}% is below minimum \${minimum.toFixed(2)}%\`);
+              process.exit(1);
+            }
+            console.log(\`Coverage \${coverage.toFixed(2)}% meets minimum \${minimum.toFixed(2)}%\`);
+          " "$coverage" "$MIN_COVERAGE"
+
+      - name: Add coverage to job summary
+        if: always()
+        run: |
+          status="PASS"
+          if [ "${{ steps.coverage.outcome }}" != "success" ]; then
+            status="FAIL"
+          fi
+
+          {
+            echo "## Jest Test Coverage"
+            echo
+            echo "- Line coverage: **${{ steps.coverage.outputs.coverage }}%**"
+            echo "- Minimum required: **${MIN_COVERAGE}%**"
+            echo "- Threshold check: **${status}**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment coverage on PR
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        continue-on-error: true
+        with:
+          header: jest-coverage
+          recreate: true
+          message: |
+            ## Jest Test Coverage
+            - Line coverage: **${{ steps.coverage.outputs.coverage }}%**
+            - Minimum required: **${{ env.MIN_COVERAGE }}%**
+            - Threshold check: **${{ steps.coverage.outcome == 'success' && 'PASS' || 'FAIL' }}**
+            - Commit: **${{ github.sha }}**
+            - Run: [#${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
