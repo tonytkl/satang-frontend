@@ -2,7 +2,10 @@ import { randomUUID } from "expo-crypto";
 import type { SQLiteBindValue } from "expo-sqlite";
 import { getSyncDatabase, type SyncDatabase } from "@/db/database";
 import { assertValidSyncOperation } from "@/features/sync/api";
-import { notifyRecordChanged } from "@/features/sync/events";
+import {
+  notifyRecordChanged,
+  notifySyncCommitted,
+} from "@/features/sync/events";
 import type {
   RemoteChangeDTO,
   SyncRecordDTO,
@@ -586,6 +589,7 @@ export class SyncRepository implements SyncRepositoryPort {
         response.continuation ?? null,
       );
     });
+    notifySyncCommitted({ scope });
   }
 }
 

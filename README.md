@@ -39,6 +39,8 @@ npm test -- --runInBand
 │   └── images/                  # App icon and splash assets
 └── src/
     ├── app/                     # Expo Router routes and layouts; keep screens thin
+    │   ├── (tabs)/              # Home, Dashboard, Budget, and More tab routes
+    │   └── _layout.tsx          # Root stack for add, wallet, and category screens
     ├── components/
     │   └── ui/                  # Shared Gluestack components/adapters
     ├── features/
@@ -63,9 +65,45 @@ npm test -- --runInBand
 - Keep Maestro flows in `.maestro/flows/`, organized around user journeys such as creating a transaction offline and syncing it after reconnecting.
 - Use absolute imports. Import project modules with the `@/` alias or another configured absolute alias instead of relative paths.
 
+### Navigation
+
+The root layout is an Expo Router `Stack`. Home, Dashboard, Budget, and More
+live in the `(tabs)` route group and are the only tab destinations. The Add
+Transaction button in the custom tab bar pushes `/add` onto the root stack.
+Wallet and category management routes are nested root-stack screens. Their list
+and form views are separate routes, so swiping back from an edit form returns to
+the corresponding list before a second back action returns to More. Stack
+destinations support the platform back action and the iOS edge swipe-back
+gesture, while the four primary sections remain tabs.
+
 ### Redux state management
 
 The app-wide Redux store is provided from `src/app/_layout.tsx`. Import typed hooks from `@/store/hooks` (`useAppDispatch`, `useAppSelector`, and `useAppStore`) and register feature slice reducers in `src/store/index.ts` as app state is introduced.
+
+### Forms
+
+The app uses React Hook Form for form state, controlled field updates, and
+validation. Shared form primitives live in `src/shared/components/Form/`:
+
+- `Form` accepts a typed `UseFormReturn` and wraps fields in `FormProvider`.
+  It validates with `handleSubmit` before calling `onSubmit`.
+- `FormField`, `FormTextInput`, and `FormSegmentedControl` provide the shared
+  layout and design-token styling.
+- React Native inputs are connected with `Controller` so `onChangeText`,
+  `onBlur`, and the current value remain synchronized with React Hook Form.
+- Keep domain-specific fields and submission mapping in a feature component,
+  such as `ManagedEntityForm`. Keep persistence and route orchestration in the
+  feature screen.
+
+When adding another form, define a typed value object and create the form with
+`useForm<TValues>`. Pass that instance to `Form`, compose shared fields beneath
+it, and use `Controller` for each controlled control. Add validation rules near
+the field. Use `onInvalid` for presentation-specific validation feedback and
+keep asynchronous save handling in the feature screen.
+
+Prefer `defaultValues` over mirroring the same values into component state.
+The transaction form can reuse this structure while retaining its own value
+type, validation rules, fields, and persistence behavior.
 
 ## Localization
 

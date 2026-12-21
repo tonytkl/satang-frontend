@@ -15,6 +15,7 @@ export function BackgroundSync() {
     }
 
     let controller: BackgroundSyncController | undefined;
+    let lastWarning: string | undefined;
     try {
       controller = new BackgroundSyncController({
         coordinator: syncCoordinator,
@@ -22,12 +23,20 @@ export function BackgroundSync() {
         throttleMs: getSyncThrottleMs(),
         subscribe: subscribeToRecordChanges,
         onError: (error) => {
-          console.error("Background sync failed.", error);
+          const message =
+            error instanceof Error ? error.message : "The sync server is unavailable.";
+          if (message !== lastWarning) {
+            console.warn(
+              "Background sync encountered an error.",
+              error,
+            );
+            lastWarning = message;
+          }
         },
       });
       controller.start();
     } catch (error) {
-      console.error("Background sync could not start.", error);
+      console.warn("Background sync could not start.", error);
     }
 
     return () => {

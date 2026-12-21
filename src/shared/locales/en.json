@@ -5,5 +5,48 @@
     "addTransaction": "Add transaction",
     "budget": "Budget",
     "more": "More"
+  },
+  "more": {
+    "manageSubtitle": "Manage the accounts and groups used throughout Satang.",
+    "wallets": "Wallets",
+    "categories": "Categories",
+    "walletsDescription": "Cash, cards, bank accounts, and investments.",
+    "categoriesDescription": "Organize income, expenses, and transfers.",
+    "back": "Back",
+    "addNew": "Add new",
+    "walletFormSubtitle": "Add a wallet to track money in another account.",
+    "categoryFormSubtitle": "Create a category to organize your transactions.",
+    "name": "Name",
+    "currency": "Currency",
+    "type": "Type",
+    "walletNamePlaceholder": "e.g. Everyday account",
+    "categoryNamePlaceholder": "e.g. Groceries",
+    "currencyPlaceholder": "USD",
+    "closeCurrencyPicker": "Close currency picker",
+    "createWallet": "Create wallet",
+    "createCategory": "Create category",
+    "saveChanges": "Save changes",
+    "editFormSubtitle": "Update the details for this item.",
+    "emptyWallets": "No wallets yet",
+    "emptyCategories": "No categories yet",
+    "emptyWalletsDescription": "Create your first wallet to start tracking where your money is.",
+    "emptyCategoriesDescription": "Create your first category to organize transactions.",
+    "retry": "Try again",
+    "types": {
+      "debit": "Debit",
+      "credit": "Credit",
+      "investment": "Investment",
+      "income": "Income",
+      "expense": "Expense",
+      "transfer": "Transfer"
+    },
+    "errors": {
+      "title": "Could not load this list",
+      "load": "Your saved items are currently unavailable.",
+      "save": "Your item could not be saved. Please try again.",
+      "validation": "Enter valid details for this item.",
+      "nameValidation": "Enter a valid name.",
+      "currencyValidation": "Select a supported currency."
+    }
   }
 }
