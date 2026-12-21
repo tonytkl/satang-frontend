@@ -23,7 +23,7 @@ import {
 import {
   formatLocalDate,
   parseLocalDate,
-} from "@/features/transaction/TransactionForm/constants";
+} from "@/features/transaction/constants";
 
 export function FormDatePicker({
   accessibilityLabel,

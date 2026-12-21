@@ -8,6 +8,15 @@ export const TRANSACTION_TYPES: readonly TransactionRecord["type"][] = [
 
 export const DEFAULT_TRANSACTION_TYPE: TransactionRecord["type"] = "EXPENSE";
 
+export const TRANSACTION_TYPE_SIGNS: Record<
+  TransactionRecord["type"],
+  string
+> = {
+  INCOME: "+",
+  EXPENSE: "-",
+  TRANSFER: "",
+};
+
 export function formatLocalDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

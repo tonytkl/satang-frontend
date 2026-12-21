@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { CURRENCIES } from "@/features/managed-entity/ManagedEntityScreen/constants";
 import type {
   CategoryRecord,
   TransactionRecord,
@@ -22,8 +23,7 @@ import {
   TRANSACTION_TYPES,
   formatLocalDate,
   isValidLocalDate,
-} from "@/features/transaction/TransactionForm/constants";
-import { CURRENCIES } from "@/features/managed-entity/ManagedEntityScreen/constants";
+} from "@/features/transaction/constants";
 import {
   Form,
   FormDatePicker,

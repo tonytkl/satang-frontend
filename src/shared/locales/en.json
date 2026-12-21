@@ -6,6 +6,16 @@
     "budget": "Budget",
     "more": "More"
   },
+  "home": {
+    "emptyTitle": "No transactions yet",
+    "emptyDescription": "Add your first transaction to start tracking your money.",
+    "addTransaction": "Add transaction",
+    "retry": "Try again",
+    "errors": {
+      "title": "Could not load transactions",
+      "load": "Your saved transactions are currently unavailable."
+    }
+  },
   "transaction": {
     "amount": "Transaction amount",
     "amountPlaceholder": "0.00",
