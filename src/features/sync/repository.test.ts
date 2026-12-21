@@ -2,7 +2,10 @@ import { describe, expect, it, jest } from "@jest/globals";
 import type { SQLiteBindValue } from "expo-sqlite";
 import type { SyncDatabase } from "@/db/database";
 import type { SyncResponseDTO } from "@/features/sync/dto";
-import { subscribeToRecordChanges } from "@/features/sync/events";
+import {
+  subscribeToRecordChanges,
+  subscribeToSyncCommits,
+} from "@/features/sync/events";
 import { SyncRepository } from "@/features/sync/repository";
 import type { SyncOperation } from "@/features/sync/types";
 
@@ -157,12 +160,18 @@ describe("SyncRepository", () => {
       error_message: null,
     });
     const repository = new SyncRepository(async () => database);
+    const listener = jest.fn();
+    const unsubscribe = subscribeToSyncCommits(listener);
 
-    await repository.applySyncPage(
-      scope,
-      { version: 1, operations: [operation] },
-      response,
-    );
+    try {
+      await repository.applySyncPage(
+        scope,
+        { version: 1, operations: [operation] },
+        response,
+      );
+    } finally {
+      unsubscribe();
+    }
 
     expect(database.withTransaction).toHaveBeenCalledTimes(1);
     expect(statements.some(({ sql, params }) =>
@@ -171,6 +180,7 @@ describe("SyncRepository", () => {
     )).toBe(true);
     expect(statements.at(-1)?.sql).toContain("INSERT INTO sync_state");
     expect(statements.at(-1)?.params).toContain("opaque-cursor");
+    expect(listener).toHaveBeenCalledWith({ scope });
   });
 
   it("rejects an acknowledgement for an operation that was not uploaded", async () => {

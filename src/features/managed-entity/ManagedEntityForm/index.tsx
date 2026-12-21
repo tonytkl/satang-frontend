@@ -1,4 +1,8 @@
-import { Controller, useForm } from "react-hook-form";
+import {
+  Controller,
+  type SubmitErrorHandler,
+  useForm,
+} from "react-hook-form";
 import {
   Form,
   FormField,
@@ -26,6 +30,7 @@ type ManagedEntityFormProps = {
   defaultCurrency: string;
   currencyLabel?: string;
   currencyPlaceholder?: string;
+  currencyDismissLabel?: string;
   currencies: readonly string[];
   typeLabel: string;
   types: readonly ManagedEntityType[];
@@ -35,7 +40,7 @@ type ManagedEntityFormProps = {
   submitLabel: string;
   isSaving: boolean;
   onSubmit: (values: ManagedEntityFormValues) => void;
-  onValidationError: () => void;
+  onValidationError: SubmitErrorHandler<ManagedEntityFormValues>;
 };
 
 export function ManagedEntityForm({
@@ -47,6 +52,7 @@ export function ManagedEntityForm({
   defaultCurrency,
   currencyLabel,
   currencyPlaceholder,
+  currencyDismissLabel,
   currencies,
   typeLabel,
   types,
@@ -58,6 +64,9 @@ export function ManagedEntityForm({
   onSubmit,
   onValidationError,
 }: ManagedEntityFormProps) {
+  const availableCurrencies = currencies.includes(defaultCurrency)
+    ? currencies
+    : [defaultCurrency, ...currencies];
   const form = useForm<ManagedEntityFormValues>({
     defaultValues: {
       name: defaultName,
@@ -79,10 +88,15 @@ export function ManagedEntityForm({
       <Controller
         control={form.control}
         name="name"
-        rules={{ required: true, maxLength: NAME_MAX_LENGTH }}
+        rules={{
+          required: true,
+          maxLength: NAME_MAX_LENGTH,
+          validate: (name) => name.trim().length > 0,
+        }}
         render={({ field: { onBlur, onChange, value } }) => (
           <FormField label={nameLabel}>
             <FormTextInput
+              accessibilityLabel={nameLabel}
               autoCapitalize="sentences"
               autoFocus
               maxLength={NAME_MAX_LENGTH}
@@ -104,13 +118,14 @@ export function ManagedEntityForm({
             name="currency"
             rules={{
               required: true,
-              validate: (currency) => currencies.includes(currency),
+              validate: (currency) => availableCurrencies.includes(currency),
             }}
             render={({ field: { onChange, value } }) => (
               <FormField label={currencyLabel}>
                 <FormSelect
+                  dismissLabel={currencyDismissLabel}
                   onChange={onChange}
-                  options={currencies}
+                  options={availableCurrencies}
                   placeholder={currencyPlaceholder}
                   value={value}
                 />

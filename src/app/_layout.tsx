@@ -11,13 +11,12 @@ import {
   Roboto_700Bold,
 } from "@expo-google-fonts/roboto";
 import { useFonts } from "expo-font";
-import { Tabs } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { Provider } from "react-redux";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
 import "@/shared/i18n";
-import { MainTabBar } from "@/shared/components/MainTabBar";
 import { BackgroundSync } from "@/features/sync/BackgroundSync";
 import { colors } from "@/shared/theme/tokens";
 import { store } from "@/store";
@@ -54,22 +53,17 @@ export default function RootLayout() {
       <GluestackUIProvider mode="light">
         <SafeAreaProvider>
           <BackgroundSync />
-          <Tabs
-            tabBar={(props) => <MainTabBar {...props} />}
+          <Stack
             screenOptions={{
               headerShown: false,
-              tabBarHideOnKeyboard: true,
-              sceneStyle: { backgroundColor: colors.background },
+              contentStyle: { backgroundColor: colors.background },
             }}
           >
-            <Tabs.Screen name="index" options={{ title: "Home" }} />
-            <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
-            <Tabs.Screen name="add" options={{ title: "Add transaction" }} />
-            <Tabs.Screen name="budget" options={{ title: "Budget" }} />
-            <Tabs.Screen name="more" options={{ title: "More" }} />
-            <Tabs.Screen name="wallets" options={{ href: null }} />
-            <Tabs.Screen name="categories" options={{ href: null }} />
-          </Tabs>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="add" />
+            <Stack.Screen name="wallets" />
+            <Stack.Screen name="categories" />
+          </Stack>
         </SafeAreaProvider>
       </GluestackUIProvider>
     </Provider>

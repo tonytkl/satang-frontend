@@ -59,7 +59,9 @@ export function Form<TFieldValues extends FieldValues>({
         {children}
         {error && <FormError message={error} />}
         <Pressable
+          accessibilityLabel={submitLabel}
           accessibilityRole="button"
+          accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
           disabled={isSubmitting}
           onPress={() => void form.handleSubmit(onSubmit, onInvalid)()}
           testID="form-submit"
@@ -68,11 +70,10 @@ export function Form<TFieldValues extends FieldValues>({
             (pressed || isSubmitting) && styles.submitButtonPressed,
           ]}
         >
-          {isSubmitting ? (
+          {isSubmitting && (
             <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.submitButtonText}>{submitLabel}</Text>
           )}
+          <Text style={styles.submitButtonText}>{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </FormProvider>

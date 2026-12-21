@@ -14,6 +14,7 @@ type FormSelectProps<T extends string> = {
   options: readonly T[];
   value: T;
   placeholder?: string;
+  dismissLabel?: string;
   getLabel?: (value: T) => string;
   onChange: (value: T) => void;
 };
@@ -22,6 +23,7 @@ export function FormSelect<T extends string>({
   options,
   value,
   placeholder,
+  dismissLabel = "Close picker",
   getLabel = (option) => option,
   onChange,
 }: FormSelectProps<T>) {
@@ -48,15 +50,19 @@ export function FormSelect<T extends string>({
         transparent
         visible={isOpen}
       >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setIsOpen(false)}
-          style={styles.backdrop}
-        >
-          <View style={styles.menu}>
+        <View style={styles.backdrop}>
+          <Pressable
+            accessibilityLabel={dismissLabel}
+            accessibilityRole="button"
+            onPress={() => setIsOpen(false)}
+            style={StyleSheet.absoluteFill}
+            testID="form-select-dismiss"
+          />
+          <View accessibilityViewIsModal style={styles.menu}>
             {options.map((option) => (
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ selected: option === value }}
                 key={option}
                 onPress={() => selectOption(option)}
                 style={styles.option}
@@ -68,7 +74,7 @@ export function FormSelect<T extends string>({
               </Pressable>
             ))}
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );

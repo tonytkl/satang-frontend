@@ -39,6 +39,8 @@ npm test -- --runInBand
 │   └── images/                  # App icon and splash assets
 └── src/
     ├── app/                     # Expo Router routes and layouts; keep screens thin
+    │   ├── (tabs)/              # Home, Dashboard, Budget, and More tab routes
+    │   └── _layout.tsx          # Root stack for add, wallet, and category screens
     ├── components/
     │   └── ui/                  # Shared Gluestack components/adapters
     ├── features/
@@ -62,6 +64,17 @@ npm test -- --runInBand
 - Keep API DTOs at the remote-data boundary and map them to domain/database models.
 - Keep Maestro flows in `.maestro/flows/`, organized around user journeys such as creating a transaction offline and syncing it after reconnecting.
 - Use absolute imports. Import project modules with the `@/` alias or another configured absolute alias instead of relative paths.
+
+### Navigation
+
+The root layout is an Expo Router `Stack`. Home, Dashboard, Budget, and More
+live in the `(tabs)` route group and are the only tab destinations. The Add
+Transaction button in the custom tab bar pushes `/add` onto the root stack.
+Wallet and category management routes are nested root-stack screens. Their list
+and form views are separate routes, so swiping back from an edit form returns to
+the corresponding list before a second back action returns to More. Stack
+destinations support the platform back action and the iOS edge swipe-back
+gesture, while the four primary sections remain tabs.
 
 ### Redux state management
 

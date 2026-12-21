@@ -13,6 +13,9 @@ describe("FormError", () => {
       <FormError message="Enter a valid name." />,
     );
 
-    expect(getByText("Enter a valid name.")).toBeTruthy();
+    const message = getByText("Enter a valid name.");
+    expect(message).toBeTruthy();
+    expect(message.parent?.props.accessibilityLiveRegion).toBe("polite");
+    expect(message.parent?.props.accessibilityRole).toBe("alert");
   });
 });

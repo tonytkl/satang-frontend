@@ -22,6 +22,7 @@
     "walletNamePlaceholder": "e.g. Everyday account",
     "categoryNamePlaceholder": "e.g. Groceries",
     "currencyPlaceholder": "USD",
+    "closeCurrencyPicker": "Close currency picker",
     "createWallet": "Create wallet",
     "createCategory": "Create category",
     "saveChanges": "Save changes",
@@ -43,7 +44,9 @@
       "title": "Could not load this list",
       "load": "Your saved items are currently unavailable.",
       "save": "Your item could not be saved. Please try again.",
-      "validation": "Enter a name and a valid three-letter currency code."
+      "validation": "Enter valid details for this item.",
+      "nameValidation": "Enter a valid name.",
+      "currencyValidation": "Select a supported currency."
     }
   }
 }

@@ -45,16 +45,13 @@ describe("ManagedEntityForm", () => {
 
     const nameInput = getByPlaceholderText("Wallet name");
     await act(async () => {
-      fireEvent.changeText(nameInput, "Everyday account");
-      await Promise.resolve();
+      await fireEvent.changeText(nameInput, "Everyday account");
     });
     await act(async () => {
-      fireEvent.press(getByText("USD"));
-      await Promise.resolve();
+      await fireEvent.press(getByText("USD"));
     });
     await act(async () => {
-      fireEvent.press(getByText("THB"));
-      await Promise.resolve();
+      await fireEvent.press(getByText("THB"));
     });
 
     expect(getByPlaceholderText("Wallet name").props.value).toBe(
@@ -70,19 +67,16 @@ describe("ManagedEntityForm", () => {
     });
 
     await act(async () => {
-      fireEvent.changeText(
+      await fireEvent.changeText(
         getByPlaceholderText("Wallet name"),
         "Everyday account",
       );
-      await Promise.resolve();
     });
     await act(async () => {
-      fireEvent.press(getByText("CREDIT"));
-      await Promise.resolve();
+      await fireEvent.press(getByText("CREDIT"));
     });
     await act(async () => {
-      fireEvent.press(getByText("Create wallet"));
-      await Promise.resolve();
+      await fireEvent.press(getByText("Create wallet"));
     });
 
     await waitFor(() =>
@@ -105,7 +99,9 @@ describe("ManagedEntityForm", () => {
       onValidationError,
     });
 
-    fireEvent.press(getByText("Create wallet"));
+    await act(async () => {
+      await fireEvent.press(getByText("Create wallet"));
+    });
 
     await waitFor(() =>
       expect(onValidationError).toHaveBeenCalledTimes(1),
@@ -122,5 +118,72 @@ describe("ManagedEntityForm", () => {
 
     expect(queryByText("Currency")).toBeNull();
     expect(queryByPlaceholderText("USD")).toBeNull();
+  });
+
+  it("rejects whitespace-only names before submission", async () => {
+    const onSubmit = jest.fn();
+    const onValidationError = jest.fn();
+    const { getByPlaceholderText, getByText } = await renderWalletForm({
+      onSubmit,
+      onValidationError,
+    });
+
+    await act(async () => {
+      await fireEvent.changeText(
+        getByPlaceholderText("Wallet name"),
+        "   ",
+      );
+      await fireEvent.press(getByText("Create wallet"));
+    });
+
+    await waitFor(() =>
+      expect(onValidationError).toHaveBeenCalledWith(
+        expect.objectContaining({ name: expect.any(Object) }),
+        undefined,
+      ),
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("labels the name input and accepts a persisted 256-character name", async () => {
+    const onSubmit = jest.fn();
+    const persistedName = "a".repeat(256);
+    const { getByLabelText, getByText } = await renderWalletForm({
+      defaultName: persistedName,
+      onSubmit,
+    });
+
+    expect(getByLabelText("Name").props.value).toBe(persistedName);
+    await act(async () => {
+      await fireEvent.press(getByText("Create wallet"));
+    });
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: persistedName }),
+        undefined,
+      ),
+    );
+  });
+
+  it("keeps an existing unsupported currency selectable while editing", async () => {
+    const onSubmit = jest.fn();
+    const { getByText } = await renderWalletForm({
+      defaultCurrency: "CAD",
+      defaultName: "Canada account",
+      onSubmit,
+    });
+
+    expect(getByText("CAD")).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(getByText("Create wallet"));
+    });
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ currency: "CAD" }),
+        undefined,
+      ),
+    );
   });
 });

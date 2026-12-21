@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,7 +19,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getBackgroundSyncTarget } from "@/features/sync/config";
-import { subscribeToRecordChanges } from "@/features/sync/events";
+import {
+  subscribeToRecordChanges,
+  subscribeToSyncCommits,
+} from "@/features/sync/events";
 import { syncRepository } from "@/features/sync/repository";
 import {
   ManagedEntityForm,
@@ -32,6 +36,7 @@ import {
   DEFAULT_NAME,
   DEFAULT_WALLET_TYPE,
   MANAGED_TYPE,
+  VIEW_MODE,
   WALLET_TYPES,
 } from "@/features/managed-entity/ManagedEntityScreen/constants";
 import type {
@@ -50,27 +55,38 @@ import {
 } from "@/shared/theme/tokens";
 
 type ManagedType = (typeof MANAGED_TYPE)[keyof typeof MANAGED_TYPE];
-type ViewMode = "list" | "form";
+type ViewMode = (typeof VIEW_MODE)[keyof typeof VIEW_MODE];
 type ManagedRecord =
   | LocalRecord<WalletRecord>
   | LocalRecord<CategoryRecord>;
 
 type ManagedEntityScreenProps = {
   managedType: ManagedType;
+  routeMode?: ViewMode;
+  recordId?: string;
 };
 
 export function ManagedEntityScreen({
   managedType,
+  routeMode,
+  recordId,
 }: ManagedEntityScreenProps) {
   const { t } = useTranslation();
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [localViewMode, setViewMode] = useState<ViewMode>(VIEW_MODE.LIST);
   const [records, setRecords] = useState<ManagedRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [editingRecord, setEditingRecord] = useState<ManagedRecord | null>(
     null,
   );
+  const viewMode = routeMode ?? localViewMode;
+  const routedEditingRecord =
+    recordId && recordId !== "new"
+      ? records.find((record) => record.record.id === recordId) ?? null
+      : null;
+  const activeEditingRecord = routeMode ? routedEditingRecord : editingRecord;
 
   const scope = useMemo(() => {
     try {
@@ -83,7 +99,7 @@ export function ManagedEntityScreen({
   const loadRecords = useCallback(
     async (type: ManagedType) => {
       setIsLoading(true);
-      setError(null);
+      setListError(null);
       try {
         if (!scope) {
           throw new Error("The app environment is not configured.");
@@ -99,7 +115,7 @@ export function ManagedEntityScreen({
         );
       } catch (loadError) {
         console.error(`Could not load ${type} records.`, loadError);
-        setError(t("more.errors.load"));
+        setListError(t("more.errors.load"));
       } finally {
         setIsLoading(false);
       }
@@ -108,7 +124,7 @@ export function ManagedEntityScreen({
   );
 
   useEffect(() => {
-    const unsubscribe = subscribeToRecordChanges((change) => {
+    const unsubscribeFromRecords = subscribeToRecordChanges((change) => {
       if (
         scope &&
         change.scope.environment === scope.environment &&
@@ -118,31 +134,91 @@ export function ManagedEntityScreen({
         void loadRecords(managedType);
       }
     });
+    const unsubscribeFromSync = subscribeToSyncCommits((commit) => {
+      if (
+        scope &&
+        commit.scope.environment === scope.environment &&
+        commit.scope.accountId === scope.accountId
+      ) {
+        void loadRecords(managedType);
+      }
+    });
 
     void Promise.resolve().then(() => loadRecords(managedType));
-    return unsubscribe;
+    return () => {
+      unsubscribeFromRecords();
+      unsubscribeFromSync();
+    };
   }, [loadRecords, managedType, scope]);
 
   const openForm = () => {
+    if (routeMode) {
+      router.push(
+        managedType === MANAGED_TYPE.WALLET
+          ? {
+              pathname: "/wallets/[recordId]",
+              params: { recordId: "new" },
+            }
+          : {
+              pathname: "/categories/[recordId]",
+              params: { recordId: "new" },
+            },
+      );
+      return;
+    }
     setEditingRecord(null);
-    setError(null);
-    setViewMode("form");
+    setFormError(null);
+    setViewMode(VIEW_MODE.FORM);
   };
 
   const openEditForm = (record: ManagedRecord) => {
+    if (routeMode) {
+      router.push(
+        managedType === MANAGED_TYPE.WALLET
+          ? {
+              pathname: "/wallets/[recordId]",
+              params: { recordId: record.record.id },
+            }
+          : {
+              pathname: "/categories/[recordId]",
+              params: { recordId: record.record.id },
+            },
+      );
+      return;
+    }
     setEditingRecord(record);
-    setError(null);
-    setViewMode("form");
+    setFormError(null);
+    setViewMode(VIEW_MODE.FORM);
   };
 
   const goBack = () => {
-    setError(null);
-    if (viewMode === "form") {
-      setViewMode("list");
+    if (!routeMode && viewMode === VIEW_MODE.FORM) {
+      if (isSaving) {
+        return;
+      }
+      setFormError(null);
+      setViewMode(VIEW_MODE.LIST);
       return;
     }
-    router.navigate("/more");
+    router.back();
   };
+
+  useEffect(() => {
+    if (routeMode || viewMode !== VIEW_MODE.FORM) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (!isSaving) {
+          setFormError(null);
+          setViewMode(VIEW_MODE.LIST);
+        }
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [isSaving, routeMode, viewMode]);
 
   const saveRecord = async (
     values: ManagedEntityFormValues,
@@ -150,23 +226,23 @@ export function ManagedEntityScreen({
     const trimmedName = values.name.trim();
     const normalizedCurrency = values.currency.trim().toUpperCase();
     if (!scope) {
-      setError(t("more.errors.validation"));
+      setFormError(t("more.errors.validation"));
       return;
     }
 
     setIsSaving(true);
-    setError(null);
+    setFormError(null);
     try {
       const updatedAt = new Date().toISOString();
-      const createdAt = editingRecord?.record.createdAt ?? updatedAt;
-      const id = editingRecord?.record.id ?? randomUUID();
+      const createdAt = activeEditingRecord?.record.createdAt ?? updatedAt;
+      const id = activeEditingRecord?.record.id ?? randomUUID();
       if (managedType === MANAGED_TYPE.WALLET) {
         const wallet: WalletRecord = {
           id,
           name: trimmedName,
           currency: normalizedCurrency,
           type: values.type as WalletRecord["type"],
-          isActive: true,
+          isActive: activeEditingRecord?.record.isActive ?? true,
           createdAt,
         };
         await syncRepository.saveRecord(
@@ -180,7 +256,7 @@ export function ManagedEntityScreen({
           id,
           name: trimmedName,
           type: values.type as CategoryRecord["type"],
-          isActive: true,
+          isActive: activeEditingRecord?.record.isActive ?? true,
           createdAt,
         };
         await syncRepository.saveRecord(
@@ -190,13 +266,17 @@ export function ManagedEntityScreen({
           updatedAt,
         );
       }
-      setViewMode("list");
+      if (routeMode) {
+        router.back();
+      } else {
+        setViewMode(VIEW_MODE.LIST);
+      }
     } catch (saveError) {
       console.error(
-        `Could not ${editingRecord ? "update" : "create"} ${managedType}.`,
+        `Could not ${activeEditingRecord ? "update" : "create"} ${managedType}.`,
         saveError,
       );
-      setError(t("more.errors.save"));
+      setFormError(t("more.errors.save"));
     } finally {
       setIsSaving(false);
     }
@@ -206,6 +286,9 @@ export function ManagedEntityScreen({
     managedType === MANAGED_TYPE.WALLET
       ? t("more.wallets")
       : t("more.categories");
+  if (routeMode === VIEW_MODE.FORM && recordId !== "new" && !activeEditingRecord) {
+    return null;
+  }
 
   return (
     <SafeAreaView edges={["top"]} style={styles.safeArea}>
@@ -217,6 +300,10 @@ export function ManagedEntityScreen({
           <Pressable
             accessibilityLabel={t("more.back")}
             accessibilityRole="button"
+            accessibilityState={{
+              disabled: viewMode === VIEW_MODE.FORM && isSaving,
+            }}
+            disabled={viewMode === VIEW_MODE.FORM && isSaving}
             hitSlop={spacing.md}
             onPress={goBack}
             style={styles.backButton}
@@ -228,7 +315,7 @@ export function ManagedEntityScreen({
             />
           </Pressable>
           <Text style={styles.title}>{title}</Text>
-          {viewMode === "list" && (
+          {viewMode === VIEW_MODE.LIST && (
             <Pressable
               accessibilityLabel={t("more.addNew")}
               accessibilityRole="button"
@@ -244,25 +331,26 @@ export function ManagedEntityScreen({
           )}
         </View>
 
-        {viewMode === "form" ? (
+        {viewMode === VIEW_MODE.FORM ? (
           <ManagedEntityForm
             currencyLabel={t("more.currency")}
             currencyPlaceholder={t("more.currencyPlaceholder")}
+            currencyDismissLabel={t("more.closeCurrencyPicker")}
             currencies={CURRENCIES}
             defaultCurrency={
-              editingRecord &&
-              "currency" in editingRecord.record
-                ? editingRecord.record.currency
+              activeEditingRecord &&
+              "currency" in activeEditingRecord.record
+                ? activeEditingRecord.record.currency
                 : DEFAULT_CURRENCY
             }
-            defaultName={editingRecord?.record.name ?? DEFAULT_NAME}
+            defaultName={activeEditingRecord?.record.name ?? DEFAULT_NAME}
             defaultType={
-              editingRecord?.record.type ??
+              activeEditingRecord?.record.type ??
               (managedType === MANAGED_TYPE.WALLET
                 ? DEFAULT_WALLET_TYPE
                 : DEFAULT_CATEGORY_TYPE)
             }
-            error={error}
+            error={formError}
             getTypeLabel={(type) =>
               t(`more.types.${type.toLowerCase()}`)
             }
@@ -275,21 +363,27 @@ export function ManagedEntityScreen({
             }
             includeCurrency={managedType === MANAGED_TYPE.WALLET}
             onSubmit={(values) => void saveRecord(values)}
-            onValidationError={() => setError(t("more.errors.validation"))}
+            onValidationError={(validationErrors) =>
+              setFormError(
+                validationErrors.name
+                  ? t("more.errors.nameValidation")
+                  : t("more.errors.currencyValidation"),
+              )
+            }
             types={
               managedType === MANAGED_TYPE.WALLET
                 ? WALLET_TYPES
                 : CATEGORY_TYPES
             }
             submitLabel={
-              editingRecord
+              activeEditingRecord
                 ? t("more.saveChanges")
                 : managedType === MANAGED_TYPE.WALLET
                   ? t("more.createWallet")
                   : t("more.createCategory")
             }
             subtitle={
-              editingRecord
+              activeEditingRecord
                 ? t("more.editFormSubtitle")
                 : managedType === MANAGED_TYPE.WALLET
                   ? t("more.walletFormSubtitle")
@@ -325,13 +419,14 @@ export function ManagedEntityScreen({
                 ? t("more.emptyWallets")
                 : t("more.emptyCategories")
             }
-            error={error}
+            error={listError}
             errorTitle={t("more.errors.title")}
             getDescription={(item) =>
               "currency" in item.record
                 ? `${item.record.currency} · ${t(`more.types.${item.record.type.toLowerCase()}`)}`
                 : t(`more.types.${item.record.type.toLowerCase()}`)
             }
+            getError={(item) => item.error ?? null}
             getKey={(item) => item.record.id}
             getTitle={(item) => item.record.name}
             isLoading={isLoading}

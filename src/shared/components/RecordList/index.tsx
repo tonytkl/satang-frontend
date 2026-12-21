@@ -33,6 +33,7 @@ type RecordListProps<T> = {
   getKey: (record: T) => string;
   getTitle: (record: T) => string;
   getDescription: (record: T) => string | null;
+  getError?: (record: T) => string | null;
   onAdd: () => void;
   onPress?: (record: T) => void;
   onRetry: () => void;
@@ -52,6 +53,7 @@ export function RecordList<T>({
   getKey,
   getTitle,
   getDescription,
+  getError,
   onAdd,
   onPress,
   onRetry,
@@ -115,6 +117,7 @@ export function RecordList<T>({
     <ScrollView contentContainerStyle={styles.listContent}>
       {records.map((record) => {
         const description = getDescription(record);
+        const recordError = getError?.(record);
         return (
           <Pressable
             accessibilityRole={onPress ? "button" : undefined}
@@ -127,6 +130,14 @@ export function RecordList<T>({
               <Text style={styles.recordTitle}>{getTitle(record)}</Text>
               {description && (
                 <Text style={styles.recordMeta}>{description}</Text>
+              )}
+              {recordError && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={styles.recordError}
+                >
+                  {recordError}
+                </Text>
               )}
             </View>
           </Pressable>
@@ -239,6 +250,11 @@ const styles = StyleSheet.create({
   },
   recordMeta: {
     color: colors.textMuted,
+    fontFamily: typography.fontFamily.body.regular,
+    fontSize: typography.fontSize.sm,
+  },
+  recordError: {
+    color: colors.danger,
     fontFamily: typography.fontFamily.body.regular,
     fontSize: typography.fontSize.sm,
   },

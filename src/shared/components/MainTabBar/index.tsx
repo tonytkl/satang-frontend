@@ -1,4 +1,5 @@
 import type { BottomTabBarProps } from "expo-router/tabs";
+import { router } from "expo-router";
 import { Button, ButtonText } from "@/components/ui/button";
 import {
   ChartPie,
@@ -14,7 +15,6 @@ import { colors, iconSizes, typography } from "@/shared/theme/tokens";
 const navItems = [
   { route: "index", label: "Home", Icon: House },
   { route: "dashboard", label: "Dashboard", Icon: ChartPie },
-  { route: "add", label: "Add transaction", Icon: Plus, isAction: true },
   { route: "budget", label: "Budget", Icon: PiggyBank },
   { route: "more", label: "More", Icon: Ellipsis },
 ] as const;
@@ -49,37 +49,9 @@ export function MainTabBar({
             }
           };
 
-          if ("isAction" in item) {
-            return (
-              <View key={route.key} style={styles.actionSlot}>
-                <Button
-                  accessibilityLabel={
-                    options.tabBarAccessibilityLabel ?? item.label
-                  }
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: focused }}
-                  role="tab"
-                  onLongPress={() =>
-                    emitter.emit({ type: "tabLongPress", target: route.key })
-                  }
-                  onPress={onPress}
-                  style={styles.actionButton}
-                >
-                  <Plus
-                    color={colors.onPrimary}
-                    size={iconSizes.lg}
-                    strokeWidth={2.5}
-                  />
-                </Button>
-              </View>
-            );
-          }
-
           const Icon = item.Icon;
-
-          return (
+          const tabButton = (
             <Button
-              key={route.key}
               accessibilityLabel={options.tabBarAccessibilityLabel ?? item.label}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
@@ -106,6 +78,35 @@ export function MainTabBar({
                 </ButtonText>
               </View>
             </Button>
+          );
+
+          if (route.name !== "dashboard") {
+            return (
+              <View key={route.key} style={styles.routeSlot}>
+                {tabButton}
+              </View>
+            );
+          }
+
+          return (
+            <View key={route.key} style={styles.routeGroup}>
+              {tabButton}
+              <View style={styles.actionSlot}>
+                <Button
+                  accessibilityLabel="Add transaction"
+                  accessibilityRole="button"
+                  role="button"
+                  onPress={() => router.push("/add")}
+                  style={styles.actionButton}
+                >
+                  <Plus
+                    color={colors.onPrimary}
+                    size={iconSizes.lg}
+                    strokeWidth={2.5}
+                  />
+                </Button>
+              </View>
+            </View>
           );
         })}
       </View>
@@ -145,6 +146,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  routeSlot: {
+    flex: 1,
+  },
+  routeGroup: {
+    flex: 2,
+    flexDirection: "row",
   },
   actionButton: {
     width: 54,

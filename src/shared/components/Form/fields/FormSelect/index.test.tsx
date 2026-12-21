@@ -20,16 +20,42 @@ describe("FormSelect", () => {
     );
 
     expect(queryByText("THB")).toBeNull();
-    await act(() => {
-      fireEvent.press(getByText("USD"));
+    await act(async () => {
+      await fireEvent.press(getByText("USD"));
     });
     expect(getByText("THB")).toBeTruthy();
 
-    await act(() => {
-      fireEvent.press(getByText("THB"));
+    await act(async () => {
+      await fireEvent.press(getByText("THB"));
     });
 
     expect(onChange).toHaveBeenCalledWith("THB");
     expect(queryByText("THB")).toBeNull();
+  });
+
+  it("keeps the dismiss control behind options and exposes selection", async () => {
+    const { getAllByText, getByTestId, getByText } = await render(
+      <FormSelect
+        dismissLabel="Close currency picker"
+        onChange={jest.fn()}
+        options={["USD", "THB"]}
+        value="USD"
+      />,
+    );
+
+    await act(async () => {
+      await fireEvent.press(getByText("USD"));
+    });
+
+    const dismissButton = getByTestId("form-select-dismiss", {
+      includeHiddenElements: true,
+    });
+    const selectedOption = getAllByText("USD")[1].parent;
+    expect(dismissButton.props.accessibilityLabel).toBe(
+      "Close currency picker",
+    );
+    expect(selectedOption?.props.accessibilityState).toEqual({
+      selected: true,
+    });
   });
 });

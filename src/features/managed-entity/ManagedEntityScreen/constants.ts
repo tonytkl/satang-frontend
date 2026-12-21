@@ -5,6 +5,11 @@ export const MANAGED_TYPE = {
   CATEGORY: "category",
 } as const;
 
+export const VIEW_MODE = {
+  LIST: "list",
+  FORM: "form",
+} as const;
+
 export const WALLET_TYPES: readonly WalletRecord["type"][] = [
   "DEBIT",
   "CREDIT",
@@ -22,4 +27,4 @@ export const DEFAULT_CURRENCY = "USD";
 export const CURRENCIES = ["THB", "USD", "EUR", "GBP", "JPY"] as const;
 export const DEFAULT_WALLET_TYPE: WalletRecord["type"] = "DEBIT";
 export const DEFAULT_CATEGORY_TYPE: CategoryRecord["type"] = "EXPENSE";
-export const NAME_MAX_LENGTH = 80;
+export const NAME_MAX_LENGTH = 256;

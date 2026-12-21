@@ -27,8 +27,8 @@ export function BackgroundSync() {
             error instanceof Error ? error.message : "The sync server is unavailable.";
           if (message !== lastWarning) {
             console.warn(
-              "Background sync unavailable; local data is still saved.",
-              message,
+              "Background sync encountered an error.",
+              error,
             );
             lastWarning = message;
           }

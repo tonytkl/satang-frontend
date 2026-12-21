@@ -90,4 +90,13 @@ describe("RecordList", () => {
     fireEvent.press(getByText("Everyday account"));
     expect(onPress).toHaveBeenCalledWith(records[0]);
   });
+
+  it("renders a stored rejection reason on its record", async () => {
+    const { getByText } = await renderList({
+      getError: (record) =>
+        record.id === "wallet-1" ? "Currency is not supported." : null,
+    });
+
+    expect(getByText("Currency is not supported.")).toBeTruthy();
+  });
 });

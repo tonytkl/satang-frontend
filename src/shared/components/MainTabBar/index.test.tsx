@@ -1,8 +1,21 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from "react";
-import { describe, expect, it, jest } from "@jest/globals";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import { fireEvent, render } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { MainTabBar } from "@/shared/components/MainTabBar";
+
+jest.mock("expo-router", () => ({
+  router: {
+    push: jest.fn(),
+  },
+}));
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children, ...props }: React.PropsWithChildren<object>) => {
@@ -34,7 +47,7 @@ jest.mock("lucide-react-native", () => ({
   Plus: () => null,
 }));
 
-const routeNames = ["index", "dashboard", "add", "budget", "more"];
+const routeNames = ["index", "dashboard", "budget", "more"];
 
 function createProps(defaultPrevented = false) {
   const state = {
@@ -79,7 +92,11 @@ function createProps(defaultPrevented = false) {
 }
 
 describe("MainTabBar", () => {
-  it("renders every configured tab and the add action", async () => {
+  beforeEach(() => {
+    jest.mocked(router.push).mockReset();
+  });
+
+  it("renders the four configured tabs and the add action", async () => {
     const { getByLabelText, getByText } = await render(
       <MainTabBar {...createProps()} />,
     );
@@ -89,7 +106,7 @@ describe("MainTabBar", () => {
     expect(getByText("Budget")).toBeTruthy();
     expect(getByText("More")).toBeTruthy();
     expect(getByLabelText("Add transaction")).toBeTruthy();
-    expect(getByLabelText("Add transaction").props.role).toBe("tab");
+    expect(getByLabelText("Add transaction").props.role).toBe("button");
     expect(getByLabelText("Dashboard").props.role).toBe("tab");
   });
 
@@ -105,6 +122,16 @@ describe("MainTabBar", () => {
       canPreventDefault: true,
     });
     expect(props.navigateToTab).toHaveBeenCalledWith("dashboard-key");
+  });
+
+  it("pushes the add screen on the root stack", async () => {
+    const { getByLabelText } = await render(
+      <MainTabBar {...createProps()} />,
+    );
+
+    fireEvent.press(getByLabelText("Add transaction"));
+
+    expect(router.push).toHaveBeenCalledWith("/add");
   });
 
   it("does not navigate when a tab press is prevented", async () => {

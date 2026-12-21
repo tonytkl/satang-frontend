@@ -1,6 +1,11 @@
 import React from "react";
 import { describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react-native";
 import { useForm } from "react-hook-form";
 import { Form } from "@/shared/components/Form";
 
@@ -54,7 +59,9 @@ describe("Form", () => {
       </TestForm>,
     );
 
-    fireEvent.press(getByText("Create"));
+    await act(async () => {
+      await fireEvent.press(getByText("Create"));
+    });
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         { name: "" },
@@ -65,16 +72,22 @@ describe("Form", () => {
 
   it("does not submit while submitting", async () => {
     const onSubmit = jest.fn();
-    const { getByTestId, queryByText } = await render(
+    const { getByTestId, getByText } = await render(
       <TestForm isSubmitting onSubmit={onSubmit}>
         <></>
       </TestForm>,
     );
 
-    fireEvent.press(getByTestId("form-submit"));
+    await act(async () => {
+      await fireEvent.press(getByTestId("form-submit"));
+    });
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(queryByText("Create")).toBeNull();
+    expect(getByText("Create")).toBeTruthy();
+    expect(getByTestId("form-submit").props.accessibilityState).toEqual({
+      busy: true,
+      disabled: true,
+    });
   });
 
   it("renders subtitle and validation error", async () => {

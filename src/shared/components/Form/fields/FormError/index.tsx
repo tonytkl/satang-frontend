@@ -15,7 +15,11 @@ type FormErrorProps = {
 
 export function FormError({ message }: FormErrorProps) {
   return (
-    <View style={styles.errorBanner}>
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      style={styles.errorBanner}
+    >
       <CircleAlert
         color={colors.danger}
         size={iconSizes.xs}
