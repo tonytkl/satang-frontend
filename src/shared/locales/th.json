@@ -6,6 +6,35 @@
     "budget": "งบประมาณ",
     "more": "เพิ่มเติม"
   },
+  "transaction": {
+    "amount": "จำนวนเงิน",
+    "amountPlaceholder": "0.00",
+    "amountValidation": "กรุณาระบุจำนวนเงินที่มากกว่าศูนย์และมีทศนิยมไม่เกินสองตำแหน่ง",
+    "date": "วันที่",
+    "type": "ประเภท",
+    "wallet": "กระเป๋าเงิน",
+    "walletPlaceholder": "เลือกกระเป๋าเงิน",
+    "category": "หมวดหมู่",
+    "categoryPlaceholder": "เลือกหมวดหมู่",
+    "noMatchingCategories": "ไม่มีหมวดหมู่สำหรับประเภทนี้",
+    "description": "รายละเอียด",
+    "descriptionPlaceholder": "เพิ่มบันทึกเกี่ยวกับรายการนี้",
+    "currency": "สกุลเงิน",
+    "more": "เพิ่มเติม",
+    "submit": "สร้างรายการ",
+    "dismissPicker": "ปิดตัวเลือก",
+    "back": "ย้อนกลับ",
+    "types": {
+      "income": "รายรับ",
+      "expense": "รายจ่าย",
+      "transfer": "โอนเงิน"
+    },
+    "errors": {
+      "load": "ไม่สามารถโหลดกระเป๋าเงินและหมวดหมู่ได้",
+      "save": "ไม่สามารถบันทึกรายการได้ กรุณาลองอีกครั้ง",
+      "validation": "กรุณาระบุรายละเอียดรายการให้ถูกต้อง"
+    }
+  },
   "more": {
     "manageSubtitle": "จัดการบัญชีและหมวดหมู่ที่ใช้ใน Satang",
     "wallets": "กระเป๋าเงิน",

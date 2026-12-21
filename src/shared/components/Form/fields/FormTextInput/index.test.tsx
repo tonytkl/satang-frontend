@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render } from "@testing-library/react-native";
+import { colors } from "@/shared/theme/tokens";
 import { FormTextInput } from "@/shared/components/Form/fields/FormTextInput";
 
 describe("FormTextInput", () => {
@@ -20,5 +21,20 @@ describe("FormTextInput", () => {
     fireEvent.changeText(input, "Travel");
 
     expect(onChangeText).toHaveBeenCalledWith("Travel");
+  });
+
+  it("uses the danger border for invalid fields", async () => {
+    const { getByPlaceholderText } = await render(
+      <FormTextInput
+        invalid
+        onChangeText={jest.fn()}
+        placeholder="Amount"
+      />,
+    );
+
+    expect(getByPlaceholderText("Amount")).toHaveStyle({
+      borderColor: colors.danger,
+      borderWidth: 2,
+    });
   });
 });

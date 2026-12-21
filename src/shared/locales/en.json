@@ -6,6 +6,35 @@
     "budget": "Budget",
     "more": "More"
   },
+  "transaction": {
+    "amount": "Transaction amount",
+    "amountPlaceholder": "0.00",
+    "amountValidation": "Enter a positive amount with up to two decimal places.",
+    "date": "Date",
+    "type": "Type",
+    "wallet": "Wallet",
+    "walletPlaceholder": "Select a wallet",
+    "category": "Category",
+    "categoryPlaceholder": "Select a category",
+    "noMatchingCategories": "No categories for this type",
+    "description": "Description",
+    "descriptionPlaceholder": "Add a note about this transaction",
+    "currency": "Currency",
+    "more": "More",
+    "submit": "Create transaction",
+    "dismissPicker": "Close picker",
+    "back": "Back",
+    "types": {
+      "income": "Income",
+      "expense": "Expense",
+      "transfer": "Transfer"
+    },
+    "errors": {
+      "load": "Wallets and categories could not be loaded.",
+      "save": "The transaction could not be saved. Please try again.",
+      "validation": "Enter valid transaction details."
+    }
+  },
   "more": {
     "manageSubtitle": "Manage the accounts and groups used throughout Satang.",
     "wallets": "Wallets",

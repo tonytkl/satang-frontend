@@ -9,13 +9,15 @@ import {
 type FormFieldProps = {
   children: ReactNode;
   label: string;
+  error?: string;
 };
 
-export function FormField({ children, label }: FormFieldProps) {
+export function FormField({ children, label, error }: FormFieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       {children}
+      {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }
@@ -28,5 +30,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: typography.fontFamily.body.medium,
     fontSize: typography.fontSize.sm,
+  },
+  error: {
+    color: colors.danger,
+    fontFamily: typography.fontFamily.body.regular,
+    fontSize: typography.fontSize.xs,
+    lineHeight: typography.fontSize.xs * typography.lineHeight.normal,
   },
 });
