@@ -10,14 +10,24 @@ type FormFieldProps = {
   children: ReactNode;
   label: string;
   error?: string;
+  errorId?: string;
 };
 
-export function FormField({ children, label, error }: FormFieldProps) {
+export function FormField({
+  children,
+  label,
+  error,
+  errorId,
+}: FormFieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       {children}
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text nativeID={errorId} style={styles.error}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }

@@ -12,8 +12,7 @@ import {
   typography,
 } from "@/shared/theme/tokens";
 import {
-  formatLocalDate,
-  parseLocalDate,
+  isValidLocalDate,
 } from "@/features/transaction/constants";
 
 export function FormDatePicker({
@@ -28,6 +27,7 @@ export function FormDatePicker({
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
+        accessibilityValue={{ text: value }}
         onPress={() => setIsOpen(true)}
         style={styles.trigger}
       >
@@ -41,9 +41,13 @@ export function FormDatePicker({
         <Host>
           <DatePickerDialog
             color={colors.primary}
-            initialDate={parseLocalDate(value).toISOString()}
+            initialDate={
+              isValidLocalDate(value)
+                ? `${value}T00:00:00.000Z`
+                : new Date().toISOString()
+            }
             onDateSelected={(date) => {
-              onChange(formatLocalDate(date));
+              onChange(date.toISOString().slice(0, 10));
               setIsOpen(false);
             }}
             onDismissRequest={() => setIsOpen(false)}

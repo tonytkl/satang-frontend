@@ -26,13 +26,21 @@ import {
 
 type TransactionLocalRecord = LocalRecord<TransactionRecord>;
 
+function parseTransactionDate(value: string) {
+  return Date.parse(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
+  );
+}
+
 function formatTransactionDate(value: string) {
-  const date = new Date(`${value}T00:00:00`);
+  const date = new Date(parseTransactionDate(value));
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
 }
 
 function formatTransactionAmount(record: TransactionRecord) {
-  return `${TRANSACTION_TYPE_SIGNS[record.type]}${record.amount.toFixed(2)} ${record.currency}`;
+  const sign =
+    record.amount < 0 ? "" : TRANSACTION_TYPE_SIGNS[record.type];
+  return `${sign}${record.amount.toFixed(2)} ${record.currency}`;
 }
 
 export function TransactionList() {
@@ -65,7 +73,9 @@ export function TransactionList() {
               "amount" in item.record,
           )
           .sort((a, b) =>
-            b.record.date.localeCompare(a.record.date) ||
+            (parseTransactionDate(b.record.date) -
+              parseTransactionDate(a.record.date)) ||
+            (Date.parse(b.record.createdAt) - Date.parse(a.record.createdAt)) ||
             b.record.createdAt.localeCompare(a.record.createdAt),
           ),
       );

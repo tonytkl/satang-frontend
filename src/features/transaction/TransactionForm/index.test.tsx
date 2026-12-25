@@ -255,4 +255,75 @@ describe("TransactionForm", () => {
       ),
     ).toBeTruthy();
   });
+
+  it("blocks amounts that cannot be represented safely", async () => {
+    const { getByLabelText, getByText } = await renderForm();
+
+    await act(async () => {
+      await fireEvent.changeText(
+        getByLabelText("Transaction amount"),
+        "90071992547409.93",
+      );
+    });
+
+    expect(getByLabelText("Transaction amount").props.value).toBe("");
+    expect(
+      getByText(
+        "Enter a positive amount with up to two decimal places.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("preserves a currency override when equivalent wallets reload", async () => {
+    const onSubmit = jest.fn();
+    const view = await renderForm(onSubmit);
+
+    await act(async () => {
+      await fireEvent.changeText(
+        view.getByLabelText("Transaction amount"),
+        "42.5",
+      );
+      await fireEvent.press(view.getByText("Select a wallet"));
+    });
+    await act(async () => {
+      await fireEvent.press(view.getByText("Everyday"));
+    });
+    await act(async () => {
+      await fireEvent.press(view.getByText("More"));
+    });
+    await act(async () => {
+      await fireEvent.press(view.getAllByText("THB")[0]);
+    });
+    await act(async () => {
+      await fireEvent.press(view.getByText("USD"));
+    });
+    await view.rerender(
+      <TransactionForm
+        categories={categories}
+        error={null}
+        isLoading={false}
+        isSaving={false}
+        labels={labels}
+        onSubmit={onSubmit}
+        onValidationError={jest.fn()}
+        wallets={wallets.map((wallet) => ({ ...wallet }))}
+      />,
+    );
+    await act(async () => {
+      await fireEvent.press(view.getByText("Select a category"));
+    });
+    await act(async () => {
+      await fireEvent.press(view.getByText("Food"));
+    });
+    await act(async () => {
+      await fireEvent.press(view.getByText("Create transaction"));
+    });
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ currency: "USD" }),
+        undefined,
+      ),
+    );
+  });
 });

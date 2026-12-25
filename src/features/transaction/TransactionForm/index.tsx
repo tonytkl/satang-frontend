@@ -40,6 +40,33 @@ import {
   typography,
 } from "@/shared/theme/tokens";
 
+const MAX_SAFE_AMOUNT_CENTS = BigInt(Number.MAX_SAFE_INTEGER);
+
+export function isValidTransactionAmount(value: string) {
+  if (!/^\d*(?:\.\d{0,2})?$/.test(value)) {
+    return false;
+  }
+  const [whole = "", fraction = ""] = value.split(".");
+  const normalizedWhole = whole.replace(/^0+/, "") || "0";
+  if (normalizedWhole.length > 14) {
+    return false;
+  }
+  const cents = BigInt(normalizedWhole) * BigInt(100) +
+    BigInt(fraction.padEnd(2, "0") || "0");
+  const amount = Number(value);
+  const [representedWhole = "0", representedFraction = ""] =
+    amount.toString().split(".");
+  const representedCents =
+    BigInt(representedWhole) * BigInt(100) +
+    BigInt(representedFraction.padEnd(2, "0") || "0");
+  return (
+    cents > BigInt(0) &&
+    cents <= MAX_SAFE_AMOUNT_CENTS &&
+    Number.isFinite(amount) &&
+    cents === representedCents
+  );
+}
+
 export type TransactionFormValues = {
   amount: string;
   date: string;
@@ -140,6 +167,7 @@ export function TransactionForm({
   const selectedWallet = wallets.find(
     (wallet) => wallet.id === selectedWalletId,
   );
+  const selectedWalletCurrency = selectedWallet?.currency;
   const currencies: readonly string[] = selectedWallet &&
     !CURRENCIES.includes(
       selectedWallet.currency as (typeof CURRENCIES)[number],
@@ -149,7 +177,12 @@ export function TransactionForm({
 
   const changeAmount = (value: string, onChange: (value: string) => void) => {
     const normalized = value.replace(",", ".");
-    if (/^\d*(?:\.\d{0,2})?$/.test(normalized)) {
+    if (
+      /^\d*(?:\.\d{0,2})?$/.test(normalized) &&
+      (normalized === "" ||
+        normalized === "." ||
+        isValidTransactionAmount(normalized))
+    ) {
       setHasInvalidAmountInput(false);
       form.clearErrors("amount");
       onChange(normalized);
@@ -163,10 +196,10 @@ export function TransactionForm({
   };
 
   useEffect(() => {
-    if (selectedWallet) {
-      form.setValue("currency", selectedWallet.currency);
+    if (selectedWalletCurrency) {
+      form.setValue("currency", selectedWalletCurrency);
     }
-  }, [form, selectedWallet]);
+  }, [form, selectedWalletCurrency, selectedWalletId]);
 
   useEffect(() => {
     if (
@@ -202,9 +235,7 @@ export function TransactionForm({
           required: true,
           validate: (value) =>
             !hasInvalidAmountInput &&
-            /^\d*(?:\.\d{0,2})?$/.test(value) &&
-            Number.isFinite(Number(value)) &&
-            Number(value) > 0,
+            isValidTransactionAmount(value),
         }}
         render={({
           field: { onBlur, onChange, value },
@@ -212,10 +243,18 @@ export function TransactionForm({
         }) => (
           <FormField
             error={amountError ? labels.amountValidation : undefined}
+            errorId="transaction-amount-error"
             label={labels.amount}
           >
             <FormTextInput
+              aria-errormessage={
+                amountError ? "transaction-amount-error" : undefined
+              }
+              aria-invalid={amountError ? true : undefined}
               accessibilityLabel={labels.amount}
+              accessibilityHint={
+                amountError ? labels.amountValidation : undefined
+              }
               autoFocus
               inputMode="decimal"
               invalid={Boolean(amountError)}

@@ -9,6 +9,9 @@ import {
 
 type FormTextInputProps = TextInputProps & {
   invalid?: boolean;
+  "aria-describedby"?: string;
+  "aria-errormessage"?: string;
+  "aria-invalid"?: boolean;
 };
 
 export function FormTextInput({
@@ -18,6 +21,7 @@ export function FormTextInput({
   return (
     <TextInput
       {...props}
+      aria-invalid={props["aria-invalid"] ?? (invalid ? true : undefined)}
       placeholderTextColor={props.placeholderTextColor ?? colors.textMuted}
       style={[
         styles.input,

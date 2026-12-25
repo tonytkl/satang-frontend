@@ -41,7 +41,8 @@ export default function AddTransaction() {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const scope = useMemo(() => {
     try {
       return getBackgroundSyncTarget().scope;
@@ -52,7 +53,7 @@ export default function AddTransaction() {
 
   const loadOptions = useCallback(async () => {
     setIsLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       if (!scope) {
         throw new Error("The app environment is not configured.");
@@ -85,7 +86,7 @@ export default function AddTransaction() {
       );
     } catch (loadError) {
       console.error("Could not load transaction options.", loadError);
-      setError(t("transaction.errors.load"));
+      setLoadError(t("transaction.errors.load"));
     } finally {
       setIsLoading(false);
     }
@@ -120,8 +121,9 @@ export default function AddTransaction() {
   }, [loadOptions, scope]);
 
   const saveTransaction = async (values: TransactionFormValues) => {
+    setSubmissionError(null);
     if (!scope) {
-      setError(t("transaction.errors.validation"));
+      setSubmissionError(t("transaction.errors.validation"));
       return;
     }
     const wallet = wallets.find((item) => item.id === values.walletId);
@@ -130,12 +132,11 @@ export default function AddTransaction() {
     );
     const amount = Number(values.amount);
     if (!wallet || !category || !Number.isFinite(amount) || amount <= 0) {
-      setError(t("transaction.errors.validation"));
+      setSubmissionError(t("transaction.errors.validation"));
       return;
     }
 
     setIsSaving(true);
-    setError(null);
     try {
       const timestamp = new Date().toISOString();
       const transaction: TransactionRecord = {
@@ -162,7 +163,7 @@ export default function AddTransaction() {
       router.back();
     } catch (saveError) {
       console.error("Could not save the transaction.", saveError);
-      setError(t("transaction.errors.save"));
+      setSubmissionError(t("transaction.errors.save"));
     } finally {
       setIsSaving(false);
     }
@@ -196,7 +197,7 @@ export default function AddTransaction() {
 
         <TransactionForm
           categories={categories}
-          error={error}
+          error={submissionError ?? loadError}
           isLoading={isLoading}
           isSaving={isSaving}
           labels={{
@@ -225,7 +226,7 @@ export default function AddTransaction() {
           }}
           onSubmit={(values) => void saveTransaction(values)}
           onValidationError={() =>
-            setError(t("transaction.errors.validation"))
+            setSubmissionError(t("transaction.errors.validation"))
           }
           wallets={wallets}
         />

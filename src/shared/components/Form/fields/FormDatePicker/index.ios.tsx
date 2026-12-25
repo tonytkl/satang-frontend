@@ -89,6 +89,7 @@ export function FormDatePicker({
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
+        accessibilityValue={{ text: displayDate }}
         onPress={openPicker}
         style={styles.trigger}
       >

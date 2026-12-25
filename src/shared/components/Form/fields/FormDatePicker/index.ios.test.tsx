@@ -66,6 +66,13 @@ describe("FormDatePicker on iOS", () => {
     );
 
     expect(queryByTestId("native-date-picker")).toBeNull();
+    expect(getByLabelText("Date").props.accessibilityValue).toEqual({
+      text: new Date(2026, 11, 21).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    });
 
     await act(async () => {
       await fireEvent.press(getByLabelText("Date"));

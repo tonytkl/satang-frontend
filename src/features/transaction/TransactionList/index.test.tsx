@@ -138,4 +138,75 @@ describe("TransactionList", () => {
 
     await waitFor(() => expect(listRecords).toHaveBeenCalledTimes(2));
   });
+
+  it("formats timestamp dates and avoids doubling negative signs", async () => {
+    const timestamp = "2026-12-20T10:00:00.000Z";
+    listRecords.mockResolvedValue([
+      {
+        entityType: "transaction",
+        record: {
+          id: "transaction-1",
+          walletId: "wallet-1",
+          walletName: "Everyday account",
+          type: "EXPENSE",
+          amount: -42.5,
+          currency: "THB",
+          categoryId: "category-1",
+          categoryName: "Groceries",
+          date: timestamp,
+          createdAt: timestamp,
+        },
+        updatedAt: timestamp,
+        deleted: false,
+      },
+    ]);
+
+    const { getByText, queryByText } = await render(<TransactionList />);
+
+    await waitFor(() =>
+      expect(getByText(/-42\.50 THB/)).toBeTruthy(),
+    );
+    expect(getByText(new RegExp(new Date(timestamp).toLocaleDateString()))).toBeTruthy();
+    expect(queryByText("--42.50 THB")).toBeNull();
+    expect(queryByText(timestamp)).toBeNull();
+  });
+
+  it("sorts equivalent timestamps by their parsed creation time", async () => {
+    listRecords.mockResolvedValue(
+      [
+        {
+          title: "Older",
+          createdAt: "2026-12-20T10:00:00Z",
+        },
+        {
+          title: "Newer",
+          createdAt: "2026-12-20T10:00:00.001Z",
+        },
+      ].map(({ title, createdAt }) => ({
+        entityType: "transaction" as const,
+        record: {
+          id: title,
+          walletId: "wallet-1",
+          walletName: "Everyday account",
+          type: "EXPENSE" as const,
+          amount: 42.5,
+          currency: "THB",
+          categoryId: "category-1",
+          categoryName: title,
+          date: "2026-12-20T10:00:00Z",
+          createdAt,
+        },
+        updatedAt: createdAt,
+        deleted: false,
+      })),
+    );
+
+    const { getAllByText } = await render(<TransactionList />);
+
+    await waitFor(() =>
+      expect(
+        getAllByText(/^(Older|Newer)$/).map((item) => item.props.children),
+      ).toEqual(["Newer", "Older"]),
+    );
+  });
 });

@@ -37,4 +37,18 @@ describe("FormTextInput", () => {
       borderWidth: 2,
     });
   });
+
+  it("exposes invalid state and its associated error", async () => {
+    const { getByPlaceholderText } = await render(
+      <FormTextInput
+        aria-errormessage="amount-error"
+        invalid
+        placeholder="Amount"
+      />,
+    );
+
+    const input = getByPlaceholderText("Amount");
+    expect(input.props["aria-invalid"]).toBe(true);
+    expect(input.props["aria-errormessage"]).toBe("amount-error");
+  });
 });
