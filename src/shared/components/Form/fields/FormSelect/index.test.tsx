@@ -1,6 +1,11 @@
 import React from "react";
 import { describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react-native";
 import { FormSelect } from "@/shared/components/Form/fields/FormSelect";
 
 jest.mock("lucide-react-native", () => ({
@@ -30,7 +35,7 @@ describe("FormSelect", () => {
     });
 
     expect(onChange).toHaveBeenCalledWith("THB");
-    expect(queryByText("THB")).toBeNull();
+    await waitFor(() => expect(queryByText("THB")).toBeNull());
   });
 
   it("keeps the dismiss control behind options and exposes selection", async () => {

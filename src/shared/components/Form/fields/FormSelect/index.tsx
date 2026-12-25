@@ -1,6 +1,3 @@
-import { Check, ChevronDown } from "lucide-react-native";
-import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   borderWidths,
   colors,
@@ -9,6 +6,16 @@ import {
   radii,
   typography,
 } from "@/shared/theme/tokens";
+import { Check, ChevronDown } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 type FormSelectProps<T extends string> = {
   options: readonly T[];
@@ -28,37 +35,96 @@ export function FormSelect<T extends string>({
   onChange,
 }: FormSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
+  const [backdropOpacity] = useState(() => new Animated.Value(0));
+  const [menuOffset] = useState(() => new Animated.Value(420));
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.spring(menuOffset, {
+        toValue: 0,
+        damping: 24,
+        stiffness: 220,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [backdropOpacity, isOpen, menuOffset]);
+
+  const openPicker = () => {
+    backdropOpacity.setValue(0);
+    menuOffset.setValue(420);
+    setIsOpen(true);
+  };
+
+  const closePicker = () => {
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(menuOffset, {
+        toValue: 420,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      if (finished) {
+        setIsOpen(false);
+      }
+    });
+  };
 
   const selectOption = (option: T) => {
     onChange(option);
-    setIsOpen(false);
+    closePicker();
   };
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        onPress={() => setIsOpen(true)}
+        onPress={openPicker}
         style={styles.trigger}
       >
         <Text style={styles.text}>{value ? getLabel(value) : placeholder}</Text>
         <ChevronDown color={colors.textMuted} size={iconSizes.md} />
       </Pressable>
       <Modal
-        animationType="fade"
-        onRequestClose={() => setIsOpen(false)}
+        animationType="none"
+        onRequestClose={closePicker}
         transparent
         visible={isOpen}
       >
         <View style={styles.backdrop}>
-          <Pressable
-            accessibilityLabel={dismissLabel}
-            accessibilityRole="button"
-            onPress={() => setIsOpen(false)}
-            style={StyleSheet.absoluteFill}
-            testID="form-select-dismiss"
-          />
-          <View accessibilityViewIsModal style={styles.menu}>
+          <Animated.View
+            style={[
+              styles.backdropOverlay,
+              { opacity: backdropOpacity },
+            ]}
+          >
+            <Pressable
+              accessibilityLabel={dismissLabel}
+              accessibilityRole="button"
+              onPress={closePicker}
+              style={StyleSheet.absoluteFill}
+              testID="form-select-dismiss"
+            />
+          </Animated.View>
+          <Animated.View
+            accessibilityViewIsModal
+            style={[
+              styles.menu,
+              { transform: [{ translateY: menuOffset }] },
+            ]}
+          >
             {options.map((option) => (
               <Pressable
                 accessibilityRole="button"
@@ -73,7 +139,7 @@ export function FormSelect<T extends string>({
                 )}
               </Pressable>
             ))}
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </>
@@ -100,11 +166,18 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     padding: padding.screenHorizontal,
-    backgroundColor: "rgba(28, 49, 68, 0.35)",
     justifyContent: "center",
   },
+  backdropOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.backdrop,
+  },
   menu: {
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     backgroundColor: colors.surface,
     overflow: "hidden",
   },

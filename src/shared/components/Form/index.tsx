@@ -23,6 +23,7 @@ import {
   typography,
 } from "@/shared/theme/tokens";
 export { FormField } from "@/shared/components/Form/fields/FormField";
+export { FormDatePicker } from "@/shared/components/Form/fields/FormDatePicker";
 export { FormError } from "@/shared/components/Form/fields/FormError";
 export { FormSelect } from "@/shared/components/Form/fields/FormSelect";
 export { FormSegmentedControl } from "@/shared/components/Form/fields/FormSegmentedControl";
