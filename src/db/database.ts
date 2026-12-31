@@ -62,7 +62,7 @@ function adaptDatabase(database: SQLiteDatabase): SyncDatabase {
 }
 
 let databasePromise: Promise<SyncDatabase> | undefined;
-const DB_NAME = "satang-sync.db";
+export const DB_NAME = "satang-sync.db";
 
 // Append only: each index is the version before that migration.
 const MIGRATIONS: readonly string[] = [
@@ -155,6 +155,56 @@ const MIGRATIONS: readonly string[] = [
       continuation TEXT,
       PRIMARY KEY (environment, account_id)
     );
+  `,
+  `
+    UPDATE local_transactions
+       SET amount = -abs(amount)
+     WHERE upper(type) = 'EXPENSE' AND amount > 0;
+    UPDATE local_transactions
+       SET amount = abs(amount)
+     WHERE upper(type) = 'INCOME' AND amount < 0;
+    UPDATE sync_outbox
+       SET record_json = json_set(
+         record_json,
+         '$.amount',
+         -abs(json_extract(record_json, '$.amount'))
+       )
+     WHERE entity_type = 'transaction'
+       AND action = 'upsert'
+       AND record_json IS NOT NULL
+       AND upper(json_extract(record_json, '$.type')) = 'EXPENSE'
+       AND json_extract(record_json, '$.amount') > 0;
+    UPDATE sync_outbox
+       SET record_json = json_set(
+         record_json,
+         '$.amount',
+         abs(json_extract(record_json, '$.amount'))
+       )
+     WHERE entity_type = 'transaction'
+       AND action = 'upsert'
+       AND record_json IS NOT NULL
+       AND upper(json_extract(record_json, '$.type')) = 'INCOME'
+       AND json_extract(record_json, '$.amount') < 0;
+    UPDATE server_shadow
+       SET record_json = json_set(
+         record_json,
+         '$.amount',
+         -abs(json_extract(record_json, '$.amount'))
+       )
+     WHERE entity_type = 'transaction'
+       AND record_json IS NOT NULL
+       AND upper(json_extract(record_json, '$.type')) = 'EXPENSE'
+       AND json_extract(record_json, '$.amount') > 0;
+    UPDATE server_shadow
+       SET record_json = json_set(
+         record_json,
+         '$.amount',
+         abs(json_extract(record_json, '$.amount'))
+       )
+     WHERE entity_type = 'transaction'
+       AND record_json IS NOT NULL
+       AND upper(json_extract(record_json, '$.type')) = 'INCOME'
+       AND json_extract(record_json, '$.amount') < 0;
   `,
 ];
 

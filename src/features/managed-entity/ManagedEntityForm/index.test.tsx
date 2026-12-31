@@ -41,7 +41,8 @@ function renderWalletForm(
 
 describe("ManagedEntityForm", () => {
   it("renders wallet fields and selects a currency", async () => {
-    const { getByPlaceholderText, getByText } = await renderWalletForm();
+    const { getAllByText, getByPlaceholderText, getByText } =
+      await renderWalletForm();
 
     const nameInput = getByPlaceholderText("Wallet name");
     await act(async () => {
@@ -57,7 +58,7 @@ describe("ManagedEntityForm", () => {
     expect(getByPlaceholderText("Wallet name").props.value).toBe(
       "Everyday account",
     );
-    expect(getByText("THB")).toBeTruthy();
+    await waitFor(() => expect(getAllByText("THB")).toHaveLength(1));
   });
 
   it("submits selected wallet values", async () => {

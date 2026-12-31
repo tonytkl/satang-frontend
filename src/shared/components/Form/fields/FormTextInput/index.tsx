@@ -7,12 +7,27 @@ import {
   typography,
 } from "@/shared/theme/tokens";
 
-export function FormTextInput(props: TextInputProps) {
+type FormTextInputProps = TextInputProps & {
+  invalid?: boolean;
+  "aria-describedby"?: string;
+  "aria-errormessage"?: string;
+  "aria-invalid"?: boolean;
+};
+
+export function FormTextInput({
+  invalid = false,
+  ...props
+}: FormTextInputProps) {
   return (
     <TextInput
       {...props}
+      aria-invalid={props["aria-invalid"] ?? (invalid ? true : undefined)}
       placeholderTextColor={props.placeholderTextColor ?? colors.textMuted}
-      style={[styles.input, props.style]}
+      style={[
+        styles.input,
+        invalid && styles.inputInvalid,
+        props.style,
+      ]}
     />
   );
 }
@@ -28,5 +43,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: typography.fontFamily.body.regular,
     fontSize: typography.fontSize.md,
+  },
+  inputInvalid: {
+    borderColor: colors.danger,
+    borderWidth: borderWidths.thick,
   },
 });

@@ -96,6 +96,34 @@ describe("SyncRepository", () => {
     expect(openDatabase).not.toHaveBeenCalled();
   });
 
+  it("stores expenses as negative amounts in SQLite and the outbox", async () => {
+    const { database, statements } = createDatabase();
+    const repository = new SyncRepository(
+      async () => database,
+      () => "1c53cf9d-259c-4f89-9d73-e95bbfc0f5a1",
+      () => "2026-12-01T01:00:00.000Z",
+    );
+    const transaction = {
+      id: "6f32f7dc-b76b-4e16-9d4c-9a5bed4dab01",
+      walletId: "f27e6d3b-30a8-4efb-81bd-b36450cb1ef3",
+      walletName: "Cash",
+      type: "EXPENSE" as const,
+      amount: 42.5,
+      currency: "THB",
+      categoryId: "f7d4fbd3-0c2e-48ca-86f3-d3cf4f0f3e0f",
+      categoryName: "Food",
+      date: "2026-12-01",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+
+    await repository.saveRecord(scope, "transaction", transaction);
+
+    expect(statements[0].params).toContain(-42.5);
+    expect(statements[2].params).toContain(
+      JSON.stringify({ ...transaction, amount: -42.5 }),
+    );
+  });
+
   it("rejects an oversized record before opening the database", async () => {
     const openDatabase = jest.fn(async () => createDatabase().database);
     const repository = new SyncRepository(

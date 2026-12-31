@@ -1,8 +1,5 @@
-import { useTranslation } from "react-i18next";
-import { PageTitle } from "@/shared/components/PageTitle";
+import { TransactionList } from "@/features/transaction/TransactionList";
 
 export default function Index() {
-  const { t } = useTranslation();
-
-  return <PageTitle title={t("pageTitles.home")} />;
+  return <TransactionList />;
 }

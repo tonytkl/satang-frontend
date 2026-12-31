@@ -26,6 +26,7 @@ export const colors = {
   textSecondary: palette.moss,
   textMuted: palette.muted,
   border: palette.stone,
+  backdrop: "rgba(28, 49, 68, 0.35)",
   onPrimary: palette.white,
   onAccent: palette.midnight,
   success: palette.grass,

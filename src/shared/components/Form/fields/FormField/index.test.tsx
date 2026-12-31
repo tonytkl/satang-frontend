@@ -15,4 +15,14 @@ describe("FormField", () => {
     expect(getByText("Name")).toBeTruthy();
     expect(getByText("Field content")).toBeTruthy();
   });
+
+  it("identifies a visible validation error", async () => {
+    const { getByText } = await render(
+      <FormField error="Required" errorId="name-error" label="Name">
+        <Text>Field content</Text>
+      </FormField>,
+    );
+
+    expect(getByText("Required").props.nativeID).toBe("name-error");
+  });
 });

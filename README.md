@@ -20,6 +20,10 @@ Reload the app after changing the values.
 
 Use the Expo development build or a simulator/device to run the app. For projects using native modules not included in Expo Go, create and run a development build.
 
+To browse the on-device SQLite database, set `EXPO_PUBLIC_ENVIRONMENT=local`,
+run `npm start`, press `Shift+M` in the terminal, and choose
+`expo-drizzle-studio-plugin`. Web is not supported.
+
 Useful checks:
 
 ```bash

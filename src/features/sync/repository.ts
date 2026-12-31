@@ -107,6 +107,23 @@ const entityOrder = `
   END
 `;
 
+function normalizeRecord(
+  entityType: EntityType,
+  record: EntityRecord,
+): EntityRecord {
+  if (entityType !== "transaction" || !("walletId" in record)) {
+    return record;
+  }
+
+  const amount =
+    record.type === "EXPENSE"
+      ? -Math.abs(record.amount)
+      : record.type === "INCOME"
+        ? Math.abs(record.amount)
+        : record.amount;
+  return amount === record.amount ? record : { ...record, amount };
+}
+
 export interface SyncRepositoryPort {
   listRecords(
     scope: SyncScope,
@@ -341,28 +358,30 @@ export class SyncRepository implements SyncRepositoryPort {
     updatedAt = this.now(),
   ): Promise<void> {
     const operationId = this.createId();
-    const recordJson = JSON.stringify(record);
+    const normalizedRecord = normalizeRecord(entityType, record);
+    const recordJson = JSON.stringify(normalizedRecord);
     assertValidSyncOperation({
       operationId,
       entityType,
       action: "upsert",
       id: record.id,
       updatedAt,
-      record,
+      record: normalizedRecord,
     });
     const database = await this.openDatabase();
     const scopeValues = scopeParams(scope);
 
     await database.withTransaction(async (transaction) => {
       await upsertLocalRecord(
-        transaction, scope, entityType, record.id, record, updatedAt, false,
+        transaction, scope, entityType, normalizedRecord.id, normalizedRecord,
+        updatedAt, false,
       );
       await transaction.runAsync(
         `DELETE FROM sync_outbox
           WHERE environment = ? AND account_id = ? AND entity_type = ? AND id = ?`,
         ...scopeValues,
         entityType,
-        record.id,
+        normalizedRecord.id,
       );
       await transaction.runAsync(
         `INSERT INTO sync_outbox
@@ -371,12 +390,12 @@ export class SyncRepository implements SyncRepositoryPort {
         operationId,
         ...scopeValues,
         entityType,
-        record.id,
+        normalizedRecord.id,
         recordJson,
         updatedAt,
       );
     });
-    notifyRecordChanged({ scope, entityType, id: record.id });
+    notifyRecordChanged({ scope, entityType, id: normalizedRecord.id });
   }
 
   async deleteRecord(
@@ -629,7 +648,10 @@ async function storeAuthoritativeVersion(
     deleted = current.deleted === 1;
   } else {
     record = version.record
-      ? fromSyncRecordDTO(version.entityType, version.record)
+      ? normalizeRecord(
+          version.entityType,
+          fromSyncRecordDTO(version.entityType, version.record),
+        )
       : undefined;
     await transaction.runAsync(
       `INSERT INTO server_shadow
