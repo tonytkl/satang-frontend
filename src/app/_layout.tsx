@@ -17,6 +17,7 @@ import { Provider } from "react-redux";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
 import "@/shared/i18n";
+import { DrizzleStudio } from "@/db/DrizzleStudio";
 import { BackgroundSync } from "@/features/sync/BackgroundSync";
 import { colors } from "@/shared/theme/tokens";
 import { store } from "@/store";
@@ -53,6 +54,7 @@ export default function RootLayout() {
       <GluestackUIProvider mode="light">
         <SafeAreaProvider>
           <BackgroundSync />
+          <DrizzleStudio />
           <Stack
             screenOptions={{
               headerShown: false,

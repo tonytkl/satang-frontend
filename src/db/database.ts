@@ -62,7 +62,7 @@ function adaptDatabase(database: SQLiteDatabase): SyncDatabase {
 }
 
 let databasePromise: Promise<SyncDatabase> | undefined;
-const DB_NAME = "satang-sync.db";
+export const DB_NAME = "satang-sync.db";
 
 // Append only: each index is the version before that migration.
 const MIGRATIONS: readonly string[] = [
