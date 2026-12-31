@@ -39,7 +39,7 @@ const record: TransactionRecord = {
   walletId: wallet.id,
   walletName: wallet.name,
   type: "EXPENSE",
-  amount: 42.5,
+  amount: -42.5,
   currency: "THB",
   categoryId: category.id,
   categoryName: category.name,
@@ -135,7 +135,7 @@ describe("SyncRepository with SQLite", () => {
     expect(native.prepare(
       `SELECT SUM(amount) AS total FROM local_transactions
         WHERE environment = ? AND account_id = ? AND wallet_id = ? AND deleted = 0`,
-    ).get(scope.environment, scope.accountId, wallet.id)).toMatchObject({ total: 42.5 });
+    ).get(scope.environment, scope.accountId, wallet.id)).toMatchObject({ total: -42.5 });
     const plan = native.prepare(
       `EXPLAIN QUERY PLAN SELECT amount FROM local_transactions
         WHERE environment = ? AND account_id = ? AND wallet_id = ? AND deleted = 0

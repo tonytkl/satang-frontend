@@ -93,7 +93,7 @@ describe("getSyncDatabase", () => {
       expect(openDatabaseAsync).toHaveBeenCalledWith("satang-sync.db");
       expect(database.execAsync).toHaveBeenCalledWith("PRAGMA journal_mode = WAL");
       expect(database.getFirstAsync).toHaveBeenCalledWith("PRAGMA user_version");
-      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(1);
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
       expect(transaction.execAsync).toHaveBeenCalledWith(
         expect.stringContaining("CREATE TABLE IF NOT EXISTS local_wallets"),
       );
@@ -112,16 +112,23 @@ describe("getSyncDatabase", () => {
       expect(transaction.execAsync).toHaveBeenCalledWith(
         expect.stringContaining("CREATE TABLE IF NOT EXISTS sync_state"),
       );
-      expect(transaction.execAsync).toHaveBeenCalledTimes(2);
+      expect(transaction.execAsync).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE local_transactions"),
+      );
+      expect(transaction.execAsync).toHaveBeenCalledTimes(4);
       expect(transaction.execAsync).toHaveBeenNthCalledWith(
         2,
         "PRAGMA user_version = 1",
+      );
+      expect(transaction.execAsync).toHaveBeenNthCalledWith(
+        4,
+        "PRAGMA user_version = 2",
       );
     });
   });
 
   it("does not rerun the migration when the database is already current", async () => {
-    const { database, transaction } = createNativeDatabase(1);
+    const { database, transaction } = createNativeDatabase(2);
     openDatabaseAsync.mockResolvedValue(database);
 
     await jest.isolateModulesAsync(async () => {
@@ -136,7 +143,7 @@ describe("getSyncDatabase", () => {
   });
 
   it("serializes overlapping transactions", async () => {
-    const { database } = createNativeDatabase(1);
+    const { database } = createNativeDatabase(2);
     openDatabaseAsync.mockResolvedValue(database);
 
     await jest.isolateModulesAsync(async () => {
@@ -180,7 +187,7 @@ describe("getSyncDatabase", () => {
       await expect(
         syncDatabase.withTransaction(async () => undefined),
       ).resolves.toBeUndefined();
-      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -198,7 +205,7 @@ describe("getSyncDatabase", () => {
       expect(transaction.execAsync).toHaveBeenCalledTimes(1);
       await expect(getSyncDatabase()).resolves.toBeDefined();
       expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
-      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -220,7 +227,7 @@ describe("getSyncDatabase", () => {
         "PRAGMA user_version = 1",
       );
       await expect(getSyncDatabase()).resolves.toBeDefined();
-      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(2);
+      expect(database.withExclusiveTransactionAsync).toHaveBeenCalledTimes(3);
     });
   });
 
